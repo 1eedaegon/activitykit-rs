@@ -331,8 +331,8 @@ app for the start is not known. In another run the person saw the scheduled acti
 in the background and the phone locked. At night, with the appearance on automatic, the box was blue. With the
 phone's settings as they were, the line marked sensitive showed on the locked Lock Screen, the padlock closed, and it
 still showed with Face ID & Passcode > Allow Access When Locked > Lock Screen Widgets off, the switch that is said to
-decide it for widgets. Whether the system redacts a Live Activity at all, or only with Face ID's unlocking off too, as
-a developer reported for widgets, is not known. The paired Apple Watch showed the guide, which has no
+decide it for widgets, and with Face ID's unlocking of the iPhone off as well, which a developer reported widgets
+needed too. The system did not redact the Live Activity's sensitive line in any of these. The paired Apple Watch showed the guide, which has no
 island and no small region, as a tile with a dot. `tour-settings` got the event of the app's Live Activities turned
 off in Settings and then of on, with the person coming back to the app after each switch; the log showed the
 authorization read again change with them. Frequent pushes were reported on, from
