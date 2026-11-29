@@ -5,6 +5,13 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+## 0.9.4 - 2026-11-29
+
+- test: a device tour of what only a phone shows (`84ab577`)
+- test: the sensitive line showed with Lock Screen Widgets off (`a0a3d1a`)
+- test: the sensitive line showed with Face ID's unlocking off too (`d35d3de`)
+- docs: a sensitive node was not hidden on a locked iPhone 16 (`303047a`)
+
 ## 0.9.3 - 2026-11-26
 
 - docs: receipts without values are supported, not missing (`5fba6c7`)
