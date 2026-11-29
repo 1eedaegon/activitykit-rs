@@ -203,7 +203,7 @@ Symbols have a name of their own; a path, an image and a custom view need one.
 ```rust
 use activitykit::layout::{ContentTransition, ExpandedRegion, IslandMargins, Transition};
 
-let total = text(Bound::key("total")).style("digits").sensitive();          // hidden on a locked device
+let total = text(Bound::key("total")).style("digits").sensitive();          // marked private
 let paid = text("Paid").when("paid").transition(Transition::PushBottom);    // how it comes and goes
 let digits = Style::new().monospaced_digit().content_transition(ContentTransition::NumericText);   // digits roll
 let island = Island::new()

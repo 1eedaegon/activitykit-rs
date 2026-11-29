@@ -111,7 +111,7 @@ phone asks for it once; without it the runner stops with "Timed out while enabli
 version of Xcode that knows its iOS. The screenshots stay on the phone, in the UI tests' documents; the host's log is
 copied to OUT.
 
-Two scenarios are for a phone only, and no UI test drives them (`src/device.rs`). Launch the host with one:
+Some scenarios are for a phone only, and no UI test drives them (`src/device.rs`). Launch the host with one:
 
 ```sh
 xcrun devicectl device process launch --device <UDID> --terminate-existing io.github.1eedaegon.activitykit.host -scenario standby
@@ -134,6 +134,22 @@ cargo run --manifest-path examples/apns-sender/Cargo.toml -- end
 ```
 
 The key is the team's secret: keep the `.p8` file out of the repository.
+
+`tour` and the two after it cover what only a phone with a person shows, on iOS 26 or later (a scheduled start):
+
+1. Launch `tour` with the phone unlocked. It starts a guide (a line marked sensitive, a box yellow in the light
+   appearance and blue in the dark), a transient activity, and one scheduled two minutes ahead.
+2. Once the log says "scheduled", lock the phone. When it says "the app left the foreground: end it now", end the
+   app with `xcrun devicectl device process terminate --device <UDID> --pid <pid>` (`device info processes` lists
+   it). Look at the Lock Screen with the face hidden from Face ID, the padlock closed: whether the sensitive line is
+   hidden, and whether the box's color follows the appearance.
+3. At the scheduled time the activity should begin with its alert. After it, unlock the phone and launch
+   `tour-check`: it passes when that run's scheduled activity is active with its content, the app's code last ran
+   before the scheduled time (`tour` keeps that second until then), and the transient one is gone; it says how long
+   to wait when it is too early.
+4. Launch `tour-settings`, then in Settings turn the app's Live Activities off, come back to the app, turn them on and
+   come back again, waiting a few seconds in the app each time: it passes on an event that says off and then one that
+   says on, and reports frequent pushes.
 
 ## CI
 
@@ -305,6 +321,29 @@ in the outermost pixel and gone within about 3 points, and not as strong everywh
 card's top or foot read up to 2.7 points short. The card kept its size: two bars of 40 points were 240 pixels, 80
 points, high. With `standby`, the Lock Screen showed the line of `unless_fullscreen`, and in StandBy, the phone locked on a charger on
 its side, a tap on the activity filled the screen with the line of `when_fullscreen`, by the owner.
+
+With `tour` on the iPhone 16 (iOS 27.2.1, 2026-11-27 and 2026-11-29), by an earlier version of the scenarios that
+kept no heartbeat: in three runs the transient activity's dismissal came within 0.3 s of the host seeing that the app
+had left the foreground (it looks every 200 ms): 0.7 ms, 1.7 ms and 268 ms after. The app was ended with devicectl 98 s before its scheduled start;
+the activity was active with its content when `tour-check` ran, 20 s after the scheduled time. Between the end and
+`tour-check` the log has a launch without a scenario, and its lines carry no time, so whether the system launched the
+app for the start is not known. In another run the person saw the scheduled activity come at its time, with the app
+in the background and the phone locked. At night, with the appearance on automatic, the box was blue. With the
+phone's settings as they were, the line marked sensitive showed on the locked Lock Screen, the padlock closed, and it
+still showed with Face ID & Passcode > Allow Access When Locked > Lock Screen Widgets off, the switch that is said to
+decide it for widgets, and with Face ID's unlocking of the iPhone off as well, which a developer reported widgets
+needed too. The system did not redact the Live Activity's sensitive line in any of these. The paired Apple Watch showed the guide, which has no
+island and no small region, as a tile with a dot. `tour-settings` got the event of the app's Live Activities turned
+off in Settings and then of on, with the person coming back to the app after each switch; the log showed the
+authorization read again change with them. Frequent pushes were reported on, from
+`NSSupportsLiveActivitiesFrequentUpdates` in the host's Info.plist; their switch was not turned.
+
+The scenarios as they are now ran there once without hands (2026-11-29): devicectl launched `tour`, brought Settings
+to the front, which sent the host to the background, and ended the host 36 s later. Its code last ran 87 s before the
+scheduled time, and `tour-check`, 20 s after that time, passed: the scheduled activity was active with its content
+and the transient one was gone. That run's host heard no end of the transient within 25 s in the background, as on
+the simulator, though the system had ended it. Again the log has a launch without a scenario between the end and
+`tour-check`.
 
 Not tested: iOS 17.1, a locked device with a passcode, ActivityKit's `stale` state as an event (the simulator
 reported it in its list, in the stale scenario, and not within half a minute of a nearer stale date), and what the specification lists as not proven by a test.
