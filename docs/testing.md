@@ -329,9 +329,10 @@ the activity was active with its content when `tour-check` ran, 20 s after the s
 `tour-check` the log has a launch without a scenario, and its lines carry no time, so whether the system launched the
 app for the start is not known. In another run the person saw the scheduled activity come at its time, with the app
 in the background and the phone locked. At night, with the appearance on automatic, the box was blue. With the
-phone's settings as they were, the line marked sensitive showed on the locked Lock Screen, the padlock closed. That
-does not say whether the widget's mark or the system is the cause: the switch said to decide it (Face ID & Passcode >
-Allow Access When Locked > Lock Screen Widgets) was not tried. The paired Apple Watch showed the guide, which has no
+phone's settings as they were, the line marked sensitive showed on the locked Lock Screen, the padlock closed, and it
+still showed with Face ID & Passcode > Allow Access When Locked > Lock Screen Widgets off, the switch that is said to
+decide it for widgets. Whether the system redacts a Live Activity at all, or only with Face ID's unlocking off too, as
+a developer reported for widgets, is not known. The paired Apple Watch showed the guide, which has no
 island and no small region, as a tile with a dot. `tour-settings` got the event of the app's Live Activities turned
 off in Settings and then of on, with the person coming back to the app after each switch; the log showed the
 authorization read again change with them. Frequent pushes were reported on, from
