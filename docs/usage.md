@@ -178,8 +178,9 @@ let layout = Layout::new(vstack([
 roll upward), `NumericTextDown`, `Opacity`, `Interpolate` or `Identity` (at once). `Node::transition` says how a node
 with `when` or `unless` comes and goes: `Opacity`, `Slide`, or `Move…` and `Push…` with an edge. These are the
 animations the system runs in a Live Activity, for at most two seconds; it ignores any other. `Node::sensitive()`
-marks what a node and its subtree show as private: the system hides it on a locked device and in the always-on
-display when the person has asked for that.
+marks what a node and its subtree show as private, for the system to hide where it redacts. On an iPhone 16 with iOS
+27.2 it did not hide it on the locked Lock Screen with any of the settings said to decide that (docs/testing.md), so
+keep what no one else may see out of an activity.
 
 ### Stale content
 
