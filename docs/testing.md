@@ -181,8 +181,10 @@ job ends as failed though nothing failed; the workflow runs such jobs again itse
 run and for the version commit's (`tools/settle-ci.sh`, tested by `tests/release/settle.sh`). A commit that breaks the API with `!` or
 a `BREAKING CHANGE:` footer stops the automatic release: run "Auto release" by hand with `major` checked. Before 1.0 a
 change that breaks callers is a `feat`: the minor moves, which is how Cargo reads a 0.x version. A subject that is
-not a conventional commit fails the plan; merge commits are passed over. `tests/release/run.sh` runs the tool in
-repositories of its own, and the specification job runs it.
+not a conventional commit fails the plan; merge commits are passed over. A pull request's CI runs `tools/release.sh
+check BASE..HEAD` on its commits, which fails on such a subject and on a breaking one before either reaches `main`,
+and names what merging releases. `tests/release/run.sh` runs the tool in repositories of its own, and the
+specification job runs it.
 
 `.github/workflows/publish.yml` runs for a `v*` tag, pushed by hand or dispatched by the release workflow: it checks
 the tag against the crate's version, that main's CI passed for the tag's exact commit, that the tests pass and the

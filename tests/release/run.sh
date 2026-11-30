@@ -275,6 +275,55 @@ test_merge_commit_is_ignored() {
   tests=$((tests + 1))
 }
 
+# What a pull request's CI runs on its commits, so that main never gets a subject the plan stops at.
+test_check_names_the_release_of_each_commit() {
+  new_repo check
+  (cd "$repo" && git switch -q -c topic)
+  empty_commit 'fix: retain event'
+  empty_commit 'test: cover retained event'
+  local output
+  output=$(release check main..topic)
+  assert_contains "$output" ' patch fix: retain event'
+  assert_contains "$output" ' none test: cover retained event'
+  assert_contains "$output" 'release on merge: patch'
+  [[ $(release check topic..topic) == 'release on merge: none' ]] || fail 'an empty range did not say none'
+  tests=$((tests + 1))
+}
+
+test_check_refuses_what_stops_the_plan() {
+  new_repo check-unknown
+  (cd "$repo" && git switch -q -c topic)
+  empty_commit 'feat: links'
+  empty_commit 'update release files'
+  expect_failure 'non-conventional subject' release check main..topic
+  new_repo check-breaking
+  (cd "$repo" && git switch -q -c topic)
+  empty_commit 'feat!: schema v3'
+  expect_failure 'stops the automatic release' release check main..topic
+  new_repo check-footer
+  (cd "$repo" && git switch -q -c topic)
+  empty_commit 'fix: replace presentation schema' 'BREAKING CHANGE: schema v3 only'
+  expect_failure 'stops the automatic release' release check main..topic
+  expect_failure 'not a range of commits' release check main..nowhere
+  expect_failure 'not a range of commits' release check topic
+  tests=$((tests + 1))
+}
+
+test_check_passes_over_merge_commits() {
+  new_repo check-merge
+  (cd "$repo" && git switch -q -c topic && git commit -q --allow-empty -m 'feat: links')
+  (cd "$repo" && git switch -q main && git commit -q --allow-empty -m 'ci: main maintenance')
+  (cd "$repo" && git switch -q topic && git merge -q --no-ff main -m 'Merge branch main into topic')
+  empty_commit 'chore: release v0.2.0'
+  local output
+  output=$(release check v0.1.3..topic)
+  assert_contains "$output" ' minor feat: links'
+  [[ $output != *Merge* ]] || fail 'the merge commit was listed'
+  [[ $output != *'chore: release'* ]] || fail 'the release commit was listed'
+  assert_contains "$output" 'release on merge: minor'
+  tests=$((tests + 1))
+}
+
 test_minor_wins
 test_internal_commits_do_not_release
 test_breaking_requires_manual_major
@@ -289,5 +338,8 @@ test_invalid_stable_version_is_rejected
 test_minor_release_moves_the_readme_dependency
 test_notes_written_by_hand_join_the_release
 test_merge_commit_is_ignored
+test_check_names_the_release_of_each_commit
+test_check_refuses_what_stops_the_plan
+test_check_passes_over_merge_commits
 
 echo "release automation: $tests isolated scenarios passed"

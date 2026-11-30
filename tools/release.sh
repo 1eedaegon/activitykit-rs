@@ -340,10 +340,30 @@ release_notes() {
   ' CHANGELOG.md || die "CHANGELOG notes for $version are empty"
 }
 
+# A pull request's commits, as the plan will read them once they are on main: each one's release, and the merge's.
+# A subject the plan stops at fails here, so that it never reaches main, where it cannot be rewritten.
+check_commits() {
+  local range=$1 sha highest=0 commits=$temporary/check
+  local -a releases=(none patch minor)
+  [[ $range == ?*..?* ]] || die "not a range of commits: $range"
+  git rev-list --reverse "$range" > "$commits" 2>/dev/null || die "not a range of commits: $range"
+  while IFS= read -r sha; do
+    [[ -n $sha ]] || continue
+    classify_commit "$sha"
+    [[ $class_note == true ]] || continue
+    [[ $class_breaking == false ]] || \
+      die "${sha:0:7} is marked breaking, which stops the automatic release: before 1.0 a breaking change is a feat"
+    ((class_bump > highest)) && highest=$class_bump
+    printf '%.7s %s %s\n' "$sha" "${releases[$class_bump]}" "$(git show -s --format=%s "$sha")"
+  done < "$commits"
+  echo "release on merge: ${releases[$highest]}"
+}
+
 usage() {
   echo 'usage: tools/release.sh plan [--major]' >&2
   echo '       tools/release.sh prepare VERSION [--major] [--date YYYY-MM-DD]' >&2
   echo '       tools/release.sh notes VERSION' >&2
+  echo '       tools/release.sh check BASE..HEAD' >&2
   exit 2
 }
 
@@ -379,6 +399,10 @@ case $command in
   notes)
     [[ $# == 1 ]] || usage
     release_notes "$1"
+    ;;
+  check)
+    [[ $# == 1 ]] || usage
+    check_commits "$1"
     ;;
   *) usage ;;
 esac
