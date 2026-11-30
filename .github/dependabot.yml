@@ -1,0 +1,23 @@
+# One pull request a month for each, with the subjects the release plan reads (tools/release.sh): `ci:` and `build:`
+# release nothing. The actions stay pinned to a commit; Dependabot moves the pin and its version comment.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
+  # The crate, and the simulator host, which has a workspace and a lock file of its own.
+  - package-ecosystem: cargo
+    directories: [/, /tests/ios-host]
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+    groups:
+      cargo:
+        patterns: ["*"]
