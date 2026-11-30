@@ -6,7 +6,7 @@
 #   feat                                -> minor        fix, perf, refactor, docs, revert -> patch
 #   test, ci, chore, build, style       -> no release   `!` or a BREAKING CHANGE footer   -> major, only with --major
 #
-# Before 1.0 a change that breaks callers is a `feat`: the minor moves, which is how Cargo reads a 0.x version.
+# From 1.0 a change that breaks callers is marked with `!` or the footer, and its major version is released by hand.
 set -euo pipefail
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
@@ -341,9 +341,10 @@ release_notes() {
 }
 
 # A pull request's commits, as the plan will read them once they are on main: each one's release, and the merge's.
-# A subject the plan stops at fails here, so that it never reaches main, where it cannot be rewritten.
+# A subject the plan cannot read fails here, so that it never reaches main, where it cannot be rewritten. A breaking
+# commit passes: it stops the automatic release until a major version is released by hand.
 check_commits() {
-  local range=$1 sha highest=0 commits=$temporary/check
+  local range=$1 sha highest=0 major=false commits=$temporary/check
   local -a releases=(none patch minor)
   [[ $range == ?*..?* ]] || die "not a range of commits: $range"
   git rev-list --reverse "$range" > "$commits" 2>/dev/null || die "not a range of commits: $range"
@@ -351,12 +352,19 @@ check_commits() {
     [[ -n $sha ]] || continue
     classify_commit "$sha"
     [[ $class_note == true ]] || continue
-    [[ $class_breaking == false ]] || \
-      die "${sha:0:7} is marked breaking, which stops the automatic release: before 1.0 a breaking change is a feat"
     ((class_bump > highest)) && highest=$class_bump
-    printf '%.7s %s %s\n' "$sha" "${releases[$class_bump]}" "$(git show -s --format=%s "$sha")"
+    if [[ $class_breaking == true ]]; then
+      major=true
+      printf '%.7s major %s\n' "$sha" "$(git show -s --format=%s "$sha")"
+    else
+      printf '%.7s %s %s\n' "$sha" "${releases[$class_bump]}" "$(git show -s --format=%s "$sha")"
+    fi
   done < "$commits"
-  echo "release on merge: ${releases[$highest]}"
+  if [[ $major == true ]]; then
+    echo 'release on merge: major, by hand (run "Auto release" with major checked)'
+  else
+    echo "release on merge: ${releases[$highest]}"
+  fi
 }
 
 usage() {
