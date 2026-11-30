@@ -5,6 +5,18 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+## 1.0.0 - 2026-11-30
+
+- ci: check a pull request's commit subjects before they reach main (`c982a4b`)
+- ci: let Dependabot move the pinned actions and the crates monthly (`a934faf`)
+- chore: a guide for contributors, a security policy and issue forms (`89a39d3`)
+- build: the APNs sender takes jsonwebtoken 10.3 (`8270a5e`)
+- ci: the crate's own dependency updates release a patch (`e6cf7fb`)
+- ci: the release pushes with a deploy key, so main can require pull requests (`62596ca`)
+- ci: from 1.0 a breaking commit passes the check and waits for a major (`e7cc740`)
+- chore: say what 1.0 promises (`c89c4c2`)
+- ci: say that other releases wait for a major made by hand (`94b67f4`)
+
 The API of 0.9 is now stable, with no change to it: from 1.0 a change that breaks callers comes only in a new major
 version. Update the dependency to `activitykit = "1.0"`; the Swift package and the widget template ship in the crate
 as before.
