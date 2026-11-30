@@ -315,7 +315,9 @@ test_check_names_a_major_by_hand() {
   new_repo check-footer
   (cd "$repo" && git switch -q -c topic)
   empty_commit 'fix: replace presentation schema' 'BREAKING CHANGE: schema v3 only'
-  assert_contains "$(release check main..topic)" 'release on merge: major, by hand'
+  output=$(release check main..topic)
+  assert_contains "$output" ' major fix: replace presentation schema'
+  assert_contains "$output" 'other releases wait until then'
   tests=$((tests + 1))
 }
 

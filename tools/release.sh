@@ -361,7 +361,7 @@ check_commits() {
     fi
   done < "$commits"
   if [[ $major == true ]]; then
-    echo 'release on merge: major, by hand (run "Auto release" with major checked)'
+    echo 'release on merge: major, by hand (run "Auto release" with major checked); other releases wait until then'
   else
     echo "release on merge: ${releases[$highest]}"
   fi

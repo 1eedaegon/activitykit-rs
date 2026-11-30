@@ -69,7 +69,7 @@ Commit subjects are [conventional commits](https://www.conventionalcommits.org/)
   conventional commit would stop the releases, and the "Commit subjects" check fails on it. Reword such a commit before
   review: `git rebase -i origin/main`.
 - A change that breaks callers is marked with `!` after the type or a `BREAKING CHANGE:` footer. It waits for a major
-  version, which a maintainer releases by hand; agree on it in an issue first.
+  version, which a maintainer releases by hand; until then no other release goes out. Agree on it in an issue first.
 - The check's log says what merging releases. `tools/release.sh check origin/main..HEAD` says the same on your machine.
 - The workflows of a first-time contributor run once a maintainer approves them.
 
