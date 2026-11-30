@@ -68,6 +68,21 @@ jobs:
           area spec '^(src/|tests/|swift/|build\.rs$|docs/|tools/|README\.md$)'
           cat "$GITHUB_OUTPUT"
 
+  # A pull request's commits, as the release plan will read them on main: a subject it stops at must not get there,
+  # since main's history is not rewritten. The log names what merging releases.
+  commits:
+    name: Commit subjects
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        run: tools/release.sh check "$RANGE"
+
   # Every requirement of docs/spec.md has a test and every test names a requirement; the docs state what they must.
   spec:
     name: Specification and docs
