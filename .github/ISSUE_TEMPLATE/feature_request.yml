@@ -1,0 +1,25 @@
+name: Feature request
+description: Something ActivityKit can do that the crate cannot yet
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        docs/not-yet-supported.md lists what ActivityKit has and the crate does not, and why. The crate is for iOS only.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to show or do
+      description: The activity, and what a person should see or tap.
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: The ActivityKit or WidgetKit API behind it
+      description: Its name and the iOS version it needs, if you know them.
+  - type: textarea
+    id: api
+    attributes:
+      label: How you would call it from Rust
+      render: rust

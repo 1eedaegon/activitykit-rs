@@ -303,7 +303,8 @@ process, which posts it to the bridge, and Rust delivers it as `Event::Action`.
 
 [iOS setup](docs/ios-setup.md) · [Usage](docs/usage.md) · [Request contract](docs/request-contract.md) ·
 [C bridge](docs/bridge.md) · [Specification](docs/spec.md) · [Testing](docs/testing.md) ·
-[Plan](docs/prd-ios-surface.md) · [Changelog](CHANGELOG.md)
+[Plan](docs/prd-ios-surface.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
+[Security](SECURITY.md)
 
 ## Releases
 
