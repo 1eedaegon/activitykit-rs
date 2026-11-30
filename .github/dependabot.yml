@@ -1,6 +1,6 @@
-# One pull request a month for each group, with the subjects the release plan reads (tools/release.sh): the crate's
-# own dependencies are a `fix:` and release a patch; the actions, the dev-dependencies and the simulator host's crates
-# reach no user and release nothing. The actions stay pinned to a commit; Dependabot moves the pin and its comment.
+# One pull request a month for each ecosystem, with the subjects the release plan reads (tools/release.sh): the crates
+# are a `fix:` and release a patch; the actions are a `ci:` and release nothing. The actions stay pinned to a commit;
+# Dependabot moves the pin and its comment.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -12,25 +12,15 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # The crate and the simulator host in one pull request: the host's lock names the crate's dependencies too, and an
+  # update of one without the other fails --locked. Dev-dependencies come as `build:` where Dependabot tells them apart.
   - package-ecosystem: cargo
-    directory: /
+    directories: [/, /tests/ios-host]
     schedule:
       interval: monthly
     commit-message:
       prefix: fix
       prefix-development: build
-    groups:
-      crate:
-        dependency-type: production
-      dev:
-        dependency-type: development
-  # The simulator host has a workspace and a lock file of its own.
-  - package-ecosystem: cargo
-    directory: /tests/ios-host
-    schedule:
-      interval: monthly
-    commit-message:
-      prefix: build
     groups:
       cargo:
         patterns: ["*"]
