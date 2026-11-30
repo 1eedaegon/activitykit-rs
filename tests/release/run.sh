@@ -296,16 +296,28 @@ test_check_refuses_what_stops_the_plan() {
   empty_commit 'feat: links'
   empty_commit 'update release files'
   expect_failure 'non-conventional subject' release check main..topic
+  expect_failure 'not a range of commits' release check main..nowhere
+  expect_failure 'not a range of commits' release check topic
+  tests=$((tests + 1))
+}
+
+# From 1.0 a change that breaks callers is marked so, and its major version is released by hand.
+test_check_names_a_major_by_hand() {
   new_repo check-breaking
   (cd "$repo" && git switch -q -c topic)
+  empty_commit 'feat: links'
   empty_commit 'feat!: schema v3'
-  expect_failure 'stops the automatic release' release check main..topic
+  local output
+  output=$(release check main..topic)
+  assert_contains "$output" ' minor feat: links'
+  assert_contains "$output" ' major feat!: schema v3'
+  assert_contains "$output" 'release on merge: major, by hand'
   new_repo check-footer
   (cd "$repo" && git switch -q -c topic)
   empty_commit 'fix: replace presentation schema' 'BREAKING CHANGE: schema v3 only'
-  expect_failure 'stops the automatic release' release check main..topic
-  expect_failure 'not a range of commits' release check main..nowhere
-  expect_failure 'not a range of commits' release check topic
+  output=$(release check main..topic)
+  assert_contains "$output" ' major fix: replace presentation schema'
+  assert_contains "$output" 'other releases wait until then'
   tests=$((tests + 1))
 }
 
@@ -340,6 +352,7 @@ test_notes_written_by_hand_join_the_release
 test_merge_commit_is_ignored
 test_check_names_the_release_of_each_commit
 test_check_refuses_what_stops_the_plan
+test_check_names_a_major_by_hand
 test_check_passes_over_merge_commits
 
 echo "release automation: $tests isolated scenarios passed"

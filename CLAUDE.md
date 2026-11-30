@@ -42,8 +42,8 @@ docs/                  spec.md (requirements and their tests), testing.md, usage
   Write the test first.
 - No `unwrap`, `expect`, unchecked indexing or `panic!` outside the tests: `src/lib.rs` denies them.
 - Rust 1.90 is the oldest supported version; do not raise it.
-- Commit subjects are conventional commits and decide the release on merge (CONTRIBUTING.md); before 1.0 a breaking
-  change is a `feat`, never `!`.
+- Commit subjects are conventional commits and decide the release on merge (CONTRIBUTING.md); a change that breaks
+  callers is marked `!` and waits for a major version released by hand.
 - Keep keys, push tokens and `.p8` files out of the repository.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/testing.md](docs/testing.md).

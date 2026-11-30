@@ -3,10 +3,10 @@ name: Auto release
 # After main passes CI, the subjects of the commits since the last tag decide the release: `feat` a minor version,
 # `fix`, `perf`, `refactor`, `docs` and `revert` a patch, the others none (tools/release.sh). This workflow then
 # writes the version commit (Cargo.toml, both lock files, the README's dependency line, the changelog), pushes it
-# to main, runs CI for that exact commit, waits for it, tags the commit and starts publish.yml, which publishes to
-# crates.io. A major version comes only from a run by hand with `major` checked: a commit with `!` or a BREAKING CHANGE
-# footer stops the automatic release until then. Before 1.0 a breaking change is a `feat`, as Cargo reads a 0.x
-# version. main takes changes only through pull requests that passed CI; the version commit and its tag are pushed
+# to main, waits for the CI that the push starts for that exact commit, tags the commit and starts publish.yml, which
+# publishes to crates.io. A major version comes only from a run by hand with `major` checked: a commit with `!` or a
+# BREAKING CHANGE footer, which from 1.0 marks a change that breaks callers, stops the automatic release until then.
+# main takes changes only through pull requests that passed CI; the version commit and its tag are pushed
 # with the deploy key in the secret RELEASE_DEPLOY_KEY, the one actor main's ruleset lets through (GitHub Actions
 # cannot be let through on a personal repository). That push starts CI for the version commit, and the end of that run
 # does not start this workflow again, so the run that prepares a release sees it through. A run by hand tags a version
