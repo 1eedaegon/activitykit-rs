@@ -175,8 +175,8 @@ Versions follow the subjects of the commits on `main`, which are conventional co
 `.github/workflows/auto-release.yml` runs when CI passed on `main`. `tools/release.sh plan` reads the commits since
 the last tag; the highest of them decides. For a release the workflow writes the version commit (`chore: release
 vX.Y.Z`: `Cargo.toml`, `Cargo.lock`, the test host's lock file, the README's dependency line for a new minor, and a
-changelog section with the commits' subjects, above whatever was written by hand under `## Unreleased`), pushes it to
-`main`, runs CI for that exact commit, tags it and starts `publish.yml`. A CI run in which no hosted runner took a
+changelog section with the commits' subjects, above whatever was written by hand under `## Unreleased`), pushes it
+to `main`, waits for the CI that the push started for that exact commit, tags it and starts `publish.yml`. A CI run in which no hosted runner took a
 job ends as failed though nothing failed; the workflow runs such jobs again itself, up to three times, for `main`'s
 run and for the version commit's (`tools/settle-ci.sh`, tested by `tests/release/settle.sh`). A commit that breaks the API with `!` or
 a `BREAKING CHANGE:` footer stops the automatic release: run "Auto release" by hand with `major` checked. Before 1.0 a
@@ -186,11 +186,18 @@ check BASE..HEAD` on its commits, which fails on such a subject and on a breakin
 and names what merging releases. `tests/release/run.sh` runs the tool in repositories of its own, and the
 specification job runs it.
 
-`.github/workflows/publish.yml` runs for a `v*` tag, pushed by hand or dispatched by the release workflow: it checks
-the tag against the crate's version, that main's CI passed for the tag's exact commit, that the tests pass and the
-crate packages, and creates the GitHub release with the changelog section as its notes. It publishes to crates.io
-when it was dispatched with `publish` checked and the repository variable `CRATES_IO_PUBLISH` is `true`. The push of
-the version commit needs `main` to accept pushes from GitHub Actions.
+`.github/workflows/publish.yml` runs for a `v*` tag when it is pushed, and when the release workflow dispatches it: it
+checks the tag against the crate's version, that main's CI passed for the tag's exact commit, that the tests pass and
+the crate packages, and creates the GitHub release with the changelog section as its notes. It publishes to crates.io
+when it was dispatched with `publish` checked and the repository variable `CRATES_IO_PUBLISH` is `true`.
+
+`main` takes changes only through a pull request whose CI passed, and cannot be deleted or force-pushed; a `v*` tag
+cannot be deleted or moved. The release workflow pushes the version commit and the tag with a deploy key, the
+secret `RELEASE_DEPLOY_KEY`, which the ruleset of `main` lets through: GitHub Actions itself cannot be let through on
+a personal repository. A push with that key starts workflows, as one with `GITHUB_TOKEN` does not: the tag's push
+runs `publish.yml` once more, which finds its release made or makes it, and does not publish. The end of the version
+commit's CI does not start the release workflow again, so a version commit left untagged is tagged by running "Auto
+release" by hand, once CI has passed for it on `main`.
 
 ### Caches
 
