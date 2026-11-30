@@ -313,6 +313,10 @@ Releases follow the subjects of the commits on `main`: a `feat:` gives the next 
 passed on `main`, a workflow bumps the version, writes the changelog, tags the commit and publishes to crates.io. A
 major version is released only by running that workflow by hand ([testing](docs/testing.md#releases)).
 
+From 1.0 the crate follows [SemVer](https://semver.org/): a change that breaks callers comes only in a new major
+version. The public structs and enums are non-exhaustive and built through their constructors and methods, so a new
+field, variant or option comes in a minor version.
+
 ## License
 
 [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

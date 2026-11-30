@@ -63,12 +63,13 @@ Commit subjects are [conventional commits](https://www.conventionalcommits.org/)
 | `feat: …` | the next minor version |
 | `fix: …`, `perf: …`, `refactor: …`, `docs: …`, `revert: …` | the next patch version |
 | `test: …`, `ci: …`, `chore: …`, `build: …`, `style: …` | none |
+| `!` after the type, or a `BREAKING CHANGE:` footer | the next major version, released by hand |
 
 - Pull requests are merged with a merge commit, so every commit's subject reaches `main`. A subject that is not a
   conventional commit would stop the releases, and the "Commit subjects" check fails on it. Reword such a commit before
   review: `git rebase -i origin/main`.
-- Before 1.0, a change that breaks callers is a `feat`. Do not mark it with `!` or a `BREAKING CHANGE:` footer; that
-  stops the automatic release, and the check fails on it too.
+- A change that breaks callers is marked with `!` after the type or a `BREAKING CHANGE:` footer. It waits for a major
+  version, which a maintainer releases by hand; agree on it in an issue first.
 - The check's log says what merging releases. `tools/release.sh check origin/main..HEAD` says the same on your machine.
 - The workflows of a first-time contributor run once a maintainer approves them.
 

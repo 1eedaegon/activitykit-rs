@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-The latest release on [crates.io](https://crates.io/crates/activitykit) gets fixes. Before 1.0 there are no
-backports: a fix comes as the next version.
+The latest release on [crates.io](https://crates.io/crates/activitykit) gets fixes. There are no backports to older
+versions: a fix comes as the next version.
 
 ## Reporting a vulnerability
 

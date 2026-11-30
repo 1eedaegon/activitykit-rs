@@ -5,6 +5,10 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+The API of 0.9 is now stable, with no change to it: from 1.0 a change that breaks callers comes only in a new major
+version. Update the dependency to `activitykit = "1.0"`; the Swift package and the widget template ship in the crate
+as before.
+
 ## 0.9.4 - 2026-11-29
 
 - test: a device tour of what only a phone shows (`84ab577`)
