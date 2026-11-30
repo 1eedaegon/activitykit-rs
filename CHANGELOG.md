@@ -5,6 +5,12 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+## 1.0.1 - 2026-11-30
+
+- ci: bump taiki-e/install-action (`c8150dc`)
+- fix: take sha2 0.11, with syn 3 and jsonschema 0.63 for the tests (`b42b4e9`)
+- ci: update the crate's and the host's crates in one pull request (`8a43fa5`)
+
 ## 1.0.0 - 2026-11-30
 
 - ci: check a pull request's commit subjects before they reach main (`c982a4b`)
