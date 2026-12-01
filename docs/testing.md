@@ -161,6 +161,16 @@ for changes that reach the Swift layer: the Swift package, every Rust source and
 files, the templates, the Swift tests, the build checks, the test host and `tests/ci/cache.sh`. One runs the Swift
 tests and the build checks for the device and both simulators, the other `tests/ios-host/run.sh`.
 
+`.github/workflows/audit.yml` checks the crates of the lock files against the RustSec advisories with `cargo audit
+--deny warnings`: a vulnerability, a yanked version, an unsound or an unmaintained crate fails it. It runs on each pull
+request and push to `main`, and every Monday, since an advisory can come out for a version that has not changed. The
+crate's and the test host's lock files are a required check of `main`; the fix is a newer version in the lock file,
+and an advisory with no fix yet goes in a `.cargo/audit.toml` with the reason. The APNs sender keeps no lock file, so
+its job makes one with the newest versions its manifest allows; those change without a commit, so its job is not
+required, and its fix is a change to the sender's manifest. Dependabot opens one pull request a month for the crate's
+and the test host's crates and for the actions; with the repository's security updates on, it opens one at once for
+a crate with an advisory.
+
 ### Releases
 
 Versions follow the subjects of the commits on `main`, which are conventional commits:
