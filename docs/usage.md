@@ -212,6 +212,24 @@ An update whose own stale date has not passed makes the content fresh again. Bes
 node is drawn while both conditions hold. `State::Stale` and `Event::State` tell the app the same thing while it
 runs.
 
+### As large as it gets
+
+```rust
+use activitykit::{Bound, Layout, Style};
+use activitykit::layout::{text, vstack, Frame};
+
+// The card's whole height, and a value as large as a text gets.
+let layout = Layout::new(vstack([text(Bound::key("score")).style("score")]).style("card"))
+    .style("card", Style::new().frame(Frame::new().min_height(160.0)))
+    .style("score", Style::new().size(96.0));
+```
+
+The Lock Screen card is at most 160 points high and spans the screen but for 10 to 14 points on each side (measured: 14
+on the Pro phones from iOS 17.0 and an iPhone 16, 10 on iOS 16.2, an iPhone SE and an iPhone XS). It takes the 160 points only when the root's frame states
+them with `min_height` or `height`; a text is at most 96 points (`size`). Content higher than 160 points is cut at
+the top and the bottom alike. An alert on a phone without a Dynamic Island shows the same card as a banner. Only
+StandBy draws the activity larger than the card.
+
 ### StandBy
 
 ```rust
