@@ -5,6 +5,11 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+## 1.0.3 - 2026-12-01
+
+- ci: wait through GitHub's passing errors while a release waits for CI (`ec2116d`)
+- docs: say how large an activity gets on the Lock Screen (`6945f6a`)
+
 ## 1.0.2 - 2026-12-01
 
 - build: take jsonschema 0.64 and the newest crates in both lock files (`4dfa7e0`)
