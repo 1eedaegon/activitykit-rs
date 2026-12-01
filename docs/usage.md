@@ -17,6 +17,12 @@ let authorization = kit.authorization();
 start still answers `Error::ConfigurationRequired` when `NSSupportsLiveActivities` or the widget extension is missing,
 and `buttons` does not check that the app links `ActivityKitIntent`.
 
+There is nothing to request first. Live Activities are on for an app until the person turns them off in Settings, and
+the system asks about them itself, under an activity on the Lock Screen; an app cannot ask in advance. When `enabled`
+is false, only Settings turns them back on, and `Event::Authorization` reports the change. Neither Live Activities
+nor their pushes need notification permission: the test host never asks for it, and on a phone it took tokens and
+pushes (docs/testing.md).
+
 It also says, feature by feature, what the device runs of what came after the first Live Activities, so that an app
 need not try a request to learn it:
 
@@ -519,7 +525,8 @@ while let Ok(event) = events.recv().await {
 ```
 
 The token is not in the start's reply: ActivityKit makes it later, and may change it, and each one comes as
-`Event::PushToken`. Push-to-start (iOS 17.2) needs
+`Event::PushToken`. For an activity a push started, it may come only once the person allows the app's activities;
+the kit watches for it as long as the activity lasts. Push-to-start (iOS 17.2) needs
 `ActivityKit::builder().push_to_start(true).build()`, a setting that holds for the process like the receipts; an
 activity a push starts arrives as `Event::Started`, with its handle and the key the payload gave it, and a keyed
 start of the app under that key answers `Error::Conflict`. Content a push delivers reaches the handle and
