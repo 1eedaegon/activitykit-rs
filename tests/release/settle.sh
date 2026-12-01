@@ -40,7 +40,8 @@ expect_verdict "a job has no conclusion yet" failed "[$running_job,$passed_job]"
 expect_verdict "a run without jobs" failed "[]"
 
 # A `gh` for `settle`: `gh run watch` exits with the next line of $work/watch, `gh api` answers from $work/jobs.json
-# and $work/annotations.json, `gh run view` says in_progress, and every `gh run rerun` is a line in $work/reruns.
+# and $work/annotations.json (failing first as many times as $work/api-errors says), `gh run view` gives the status in
+# $work/status, and every `gh run rerun` is a line in $work/reruns.
 mkdir -p "$work/bin"
 cat > "$work/bin/gh" <<'GH'
 #!/usr/bin/env bash
@@ -51,8 +52,14 @@ case "$1 $2" in
     tail -n +2 "$STATE/watch" > "$STATE/watch.rest" && mv "$STATE/watch.rest" "$STATE/watch"
     exit "${code:-1}" ;;
   "run rerun") echo "$*" >> "$STATE/reruns" ;;
-  "run view") echo '{"status":"in_progress"}' ;;
+  "run view") printf '{"status":"%s"}' "$(cat "$STATE/status")" ;;
   "api "*)
+    errors=$(cat "$STATE/api-errors")
+    if [ "$errors" -gt 0 ]; then
+      echo $((errors - 1)) > "$STATE/api-errors"
+      echo "HTTP 502: Server Error" >&2
+      exit 1
+    fi
     case "$2" in
       */actions/runs/*/jobs*) cat "$STATE/jobs.json" ;;
       */check-runs/*/annotations) cat "$STATE/annotations.json" ;;
@@ -63,10 +70,13 @@ esac
 GH
 chmod +x "$work/bin/gh"
 
-# settle <watch exit codes> <a job's conclusion> <its annotation>: the exit code of `settle` and its reruns.
+# settle <watch exit codes> <a job's conclusion> <its annotation> [<the run's status> [<failing API answers>]]: the exit
+# code of `settle` and its reruns.
 settle() {
   local codes=$1 conclusion=$2 note=$3
   printf '%s\n' $codes > "$work/watch"
+  echo "${4:-completed}" > "$work/status"
+  echo "${5:-0}" > "$work/api-errors"
   : > "$work/reruns"
   printf '{"jobs":[{"id":1,"name":"Rust (Linux)","conclusion":"success"},{"id":2,"name":"Swift and the iOS builds (macOS)","conclusion":"%s"}]}' "$conclusion" > "$work/jobs.json"
   printf '[{"message":"%s"}]' "$note" > "$work/annotations.json"
@@ -101,5 +111,18 @@ expect_settle "a run that failed is not run again" 1 0
 
 settle "1" cancelled "The operation was canceled."
 expect_settle "a run that was cancelled by hand is not run again" 1 0
+
+# A watch also ends when GitHub does not answer. On 2026-12-01 a 502 ended the release while the run still went on.
+settle "1 0" "" "" in_progress
+expect_settle "a watch that ends while the run goes on is watched again" 0 0
+
+settle "$(printf '1 %.0s' $(seq 1 25))" "" "" in_progress
+expect_settle "a watch that keeps failing on a run that seems to go on gives up" 1 0
+
+settle "1 0" cancelled "$no_runner" completed 2
+expect_settle "a failed answer about the jobs is asked again" 0 1
+
+settle "1" cancelled "$no_runner" completed 9
+expect_settle "jobs that cannot be read are not taken for passed" 1 0
 
 echo "settle-ci: $tests checks passed"

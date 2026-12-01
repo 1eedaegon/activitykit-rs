@@ -188,7 +188,8 @@ vX.Y.Z`: `Cargo.toml`, `Cargo.lock`, the test host's lock file, the README's dep
 changelog section with the commits' subjects, above whatever was written by hand under `## Unreleased`), pushes it
 to `main`, waits for the CI that the push started for that exact commit, tags it and starts `publish.yml`. A CI run in which no hosted runner took a
 job ends as failed though nothing failed; the workflow runs such jobs again itself, up to three times, for `main`'s
-run and for the version commit's (`tools/settle-ci.sh`, tested by `tests/release/settle.sh`). A commit that breaks the API with `!` or
+run and for the version commit's, and asks GitHub again when it answers an error (`tools/settle-ci.sh`, tested by
+`tests/release/settle.sh`). A commit that breaks the API with `!` or
 a `BREAKING CHANGE:` footer stops the automatic release: run "Auto release" by hand with `major` checked. From 1.0
 every change that breaks callers is marked so and released as a major version. A subject that is not a
 conventional commit fails the plan; merge commits are passed over. A pull request's CI runs `tools/release.sh
