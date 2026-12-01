@@ -26,6 +26,7 @@ cargo +1.90.0 test --locked
 cargo llvm-cov --locked --summary-only --fail-under-lines 80
 sh tools/spec-coverage.sh
 tools/release.sh check origin/main..HEAD
+cargo audit --deny warnings     # cargo install cargo-audit; the CI checks every lock file
 ```
 
 For a change that reaches the Swift layer (the Swift package, any Rust source or manifest, `build.rs`, the templates),

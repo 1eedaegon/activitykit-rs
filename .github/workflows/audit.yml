@@ -1,0 +1,53 @@
+name: Audit
+
+# The crates of the lock files against the RustSec advisories: a vulnerability, a yanked version, an unsound or an
+# unmaintained crate. On each pull request and each push to main, and every Monday, since an advisory can come out for
+# a version that has not changed. A fix is a newer version in the lock file (`cargo update -p <crate>`); an advisory
+# with no fix yet goes in a `.cargo/audit.toml` (`[advisories] ignore = ["RUSTSEC-…"]`), with the reason.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The crate's and the iOS test host's lock files: a required check of main.
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-audit@0.23.0
+          fallback: none
+      - run: |
+          status=0
+          for lock in Cargo.lock tests/ios-host/Cargo.lock; do
+            echo "== $lock"
+            cargo audit --deny warnings --file "$lock" || status=1
+          done
+          exit "$status"
+
+  # The APNs sender keeps no lock file: it gets the newest versions its manifest allows, as whoever runs it does. Those
+  # change without a commit, so this check is not required: its fix is a change to the sender's manifest.
+  sender:
+    name: Dependency audit (APNs sender)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-audit@0.23.0
+          fallback: none
+      - run: cargo generate-lockfile --manifest-path examples/apns-sender/Cargo.toml
+      - run: cargo audit --deny warnings --file examples/apns-sender/Cargo.lock
