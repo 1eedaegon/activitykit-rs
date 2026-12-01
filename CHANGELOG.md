@@ -5,6 +5,13 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+## 1.0.2 - 2026-12-01
+
+- build: take jsonschema 0.64 and the newest crates in both lock files (`4dfa7e0`)
+- build: take jsonwebtoken 12 and reqwest 0.13 in the APNs sender (`d268e34`)
+- ci: audit the crates of every lock file against the RustSec advisories (`bc462bc`)
+- docs: say that Live Activities need no request and no notification permission (`73c57fe`)
+
 ## 1.0.1 - 2026-11-30
 
 - ci: bump taiki-e/install-action (`c8150dc`)
