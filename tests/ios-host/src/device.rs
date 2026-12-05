@@ -66,8 +66,8 @@ pub(crate) fn apns(reporter: &Reporter) -> Outcome {
 }
 
 // AK-REPLACE-6
-/// `apns` for a replace by push: a start whose layout is about 3 KB (so that a pushed content near 4 KB tells whether
-/// ActivityKit counts the attributes beside it) asks for a token and writes it to `Documents/apns-token.txt`; then
+/// `apns` for a replace by push: a start whose layout is about 3 KB, so that a pushed content of 3 to 4 KB (escaped
+/// characters make its bytes exceed its weight) tells whether ActivityKit counts the attributes beside it asks for a token and writes it to `Documents/apns-token.txt`; then
 /// `examples/apns-sender replace`, `update` and `end-replaced` push to it, and each content that a push brings is
 /// reported with its revision and the length of its status, until a push ends the activity.
 pub(crate) fn apns_replace(reporter: &Reporter) -> Outcome {
