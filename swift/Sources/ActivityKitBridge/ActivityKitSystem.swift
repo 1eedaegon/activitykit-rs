@@ -1,5 +1,8 @@
 #if os(iOS)
-import ActivityKit
+// Weak: the SDK declares some of ActivityKit's symbols available earlier than the iOS that has them (ActivityStyle, of
+// iOS 18, is declared from 16.1), and code built for a deployment target at or above that declaration links them
+// strongly, so that the app does not load on an iOS without them. Every use is behind `#available`.
+@_weakLinked import ActivityKit
 import Foundation
 import UIKit
 #if canImport(ActivityKitShared)

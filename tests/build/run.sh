@@ -57,6 +57,8 @@ check_native_build_system() {
 
 # AK-BUILD-1, AK-BUILD-2, AK-BUILD-3, AK-BUILD-6: an iOS target builds the bridge for its platform, architecture and
 # deployment target (IPHONEOS_DEPLOYMENT_TARGET, raised to 15.0). AK-BRIDGE-8: the library exports the eight C functions.
+# AK-BUILD-8: and references ActivityKit weakly only, so that an app built for a later iOS than the oldest a symbol
+# exists on still loads there.
 check_ios() {
   id=$1 target=$2 platform=$3 arch=$4 requested=$5 expected=$6
   if ! command -v xcrun >/dev/null 2>&1; then skip "$id $target: no Xcode"; return; fi
@@ -71,7 +73,14 @@ check_ios() {
   build=$(xcrun vtool -show-build "$object" | tr -s ' ' | tr '\n' ' ')
   archs=$(lipo -archs "$object")
   symbols=$(nm "$library" 2>/dev/null | grep -cE ' T _ak_(start|update|end|list|authorization|image_folder|configure|set_event_handler)$' || true)
+  # AK-BUILD-8: ActivityKit's symbols are weak references, whatever the deployment target.
+  strong=$(nm -m "$library" 2>/dev/null | grep -E '\(undefined\) external _\$s.*11ActivityKit' | sed 's/.*external //' | sort -u || true)
   rm -rf "$objects"
+  if [ -z "$strong" ]; then
+    pass "AK-BUILD-8 $target: every ActivityKit symbol is a weak reference (iOS $expected)"
+  else
+    fail "AK-BUILD-8 $target: strong references to ActivityKit (iOS $expected): $(printf '%s\n' "$strong" | xcrun swift-demangle --simplified | tr '\n' ';')"
+  fi
   case "$build" in *"platform $platform "*"minos $expected "*) ok_platform=1 ;; *) ok_platform=0 ;; esac
   if [ "$ok_platform" = 1 ] && [ "$archs" = "$arch" ] && [ "$symbols" = 8 ]; then
     pass "$id $target: $arch, $platform, iOS $expected (asked $requested), 8 C functions"

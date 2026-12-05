@@ -5,6 +5,13 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+From 0.5.0 to 1.0.4, an app whose Rust library was built for iOS 16.1 or later (`IPHONEOS_DEPLOYMENT_TARGET`) with
+Swift 6.2 (Xcode 26) did not launch on iOS 16 and 17: the bridge referenced ActivityKit's `ActivityStyle`, which the SDK
+declares from iOS 16.1 but only iOS 18 has, and dyld stopped the app (`Symbol not found:
+_$s11ActivityKit0A5StyleO8standardyA2CmFWC`). The bridge now imports ActivityKit weakly. Seen with Xcode 26.3 on the
+iOS 16.2 and 17.2 simulators; an app built for an earlier iOS was not affected, and older Xcode versions were not
+checked.
+
 ## 1.0.4 - 2026-12-05
 
 - fix: draw activities on iOS 17, where reading StandBy's flag crashed the widget (`4f27039`)
