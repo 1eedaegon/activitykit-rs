@@ -5,6 +5,10 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+The widget extension crashed on iOS 17.0 and 17.2, and likely on every iOS 17, and drew no activity there, from 0.9.0
+to 1.0.3: it read StandBy's `isActivityFullscreen`, whose getter iOS 17's WidgetKit lacks. It now reads it from
+iOS 18; on iOS 17 a node is drawn as outside StandBy. Update the widget extension with the crate.
+
 ## 1.0.3 - 2026-12-01
 
 - ci: wait through GitHub's passing errors while a release waits for CI (`ec2116d`)
