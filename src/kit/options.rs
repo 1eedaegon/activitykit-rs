@@ -32,6 +32,7 @@ pub struct Update {
     pub(super) alert: Option<Alert>,
     pub(super) timestamp: Option<SystemTime>,
     pub(super) revision: Option<u64>,
+    pub(super) layout: Option<Layout>,
 }
 
 /// The alert of an update: the device lights up, the Dynamic Island expands (or, without one, the Lock Screen
@@ -143,7 +144,19 @@ impl Update {
             alert: None,
             timestamp: None,
             revision: None,
+            layout: None,
         }
+    }
+
+    /// Replaces the activity's layout with `layout` (and its styles): the values follow it from this update on, and
+    /// may have other keys than the start's. ActivityKit never changes the attributes, where the start's layout is, so
+    /// the layout travels in the content: the Swift layer carries it into every later update and an end with content,
+    /// and a server's push must carry it too ([`Payload::layout`](crate::push::Payload::layout)), or the widget draws
+    /// the start's layout again. A widget extension built with activitykit before 1.1 keeps drawing the start's layout
+    /// with the new values.
+    pub fn layout(mut self, layout: Layout) -> Self {
+        self.layout = Some(layout);
+        self
     }
 
     /// Sends this revision instead of the one after the last sent, and does not retry it after

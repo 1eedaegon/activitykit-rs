@@ -17,6 +17,8 @@ mod model_tests;
 #[cfg(test)]
 mod presentation_tests;
 #[cfg(test)]
+mod replace_tests;
+#[cfg(test)]
 mod rule_tests;
 #[cfg(test)]
 mod small_tests;
@@ -71,8 +73,8 @@ pub struct LayoutSnapshot {
     pub timestamp: Option<u64>,
 }
 
-/// The wire member `layout`: one tree per region, the two tints and the URL a tap opens. The layout is fixed when
-/// the activity starts; only a bound `background`, `keyline` or `url` follows the values.
+/// The wire member `layout`: one tree per region, the two tints and the URL a tap opens. The layout is set when
+/// the activity starts, and an update can replace it; only a bound `background`, `keyline` or `url` follows the values.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[non_exhaustive]
@@ -190,13 +192,20 @@ impl<'de> Deserialize<'de> for PushWire {
     }
 }
 
-/// The request `update_layout`: every value again, with a higher revision.
+/// The request `update_layout`: every value again, with a higher revision. With `layout` it replaces the layout of
+/// the activity, with the styles of `styles`; the values then follow the new layout, and later updates and an end
+/// with content keep it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[non_exhaustive]
 pub struct LayoutUpdateInput {
     pub id: String,
     pub snapshot: LayoutSnapshot,
+    #[serde(default, deserialize_with = "non_null", skip_serializing_if = "none")]
+    pub layout: Option<LayoutRegions>,
+    /// The styles of `layout`, by token; only with a layout.
+    #[serde(default, deserialize_with = "non_null", skip_serializing_if = "none")]
+    pub styles: Option<BTreeMap<String, Style>>,
 }
 
 /// When the system removes an ended activity.

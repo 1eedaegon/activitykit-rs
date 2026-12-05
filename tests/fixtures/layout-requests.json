@@ -1494,6 +1494,12 @@
       "command": "start_layout",
       "input": { "activityKey": "demo:1", "schemaVersion": 2, "fallback": "none", "layout": { "lockScreen": { "type": "text", "value": "Recording" }, "small": { "type": "hstack", "children": [{ "type": "vstack", "children": [{ "type": "vstack", "children": [{ "type": "vstack", "children": [{ "type": "vstack", "children": [{ "type": "vstack", "children": [{ "type": "vstack", "children": [{ "type": "text", "value": "a" }] }] }] }] }] }] }, { "type": "text", "value": "a" }, { "type": "text", "value": "a" }, { "type": "text", "value": "a" }, { "type": "text", "value": "a" }] } }, "snapshot": { "revision": 0, "values": {} } },
       "weight": 440
+    },
+    {
+      "name": "replaces the layout with an update",
+      "command": "update_layout",
+      "input": { "id": "opaque-handle-1", "snapshot": { "revision": 1, "values": {} }, "layout": { "lockScreen": { "type": "text", "value": "a" } } },
+      "weight": 48
     }
   ],
   "invalid": [
@@ -5494,12 +5500,6 @@
       "code": "INVALID_INPUT"
     },
     {
-      "name": "rejects a layout on an update",
-      "command": "update_layout",
-      "input": { "id": "opaque-handle-1", "snapshot": { "revision": 1, "values": {} }, "layout": { "lockScreen": { "type": "text", "value": "a" } } },
-      "code": "INVALID_INPUT"
-    },
-    {
       "name": "rejects layoutRef on an update",
       "command": "update_layout",
       "input": { "id": "opaque-handle-1", "snapshot": { "revision": 1, "values": {} }, "layoutRef": "layouts/session" },
@@ -7844,6 +7844,18 @@
       "command": "start_layout",
       "input": { "activityKey": "demo:1", "schemaVersion": 2, "fallback": "none", "layout": { "lockScreen": { "type": "text", "value": "Recording" }, "island": { "minimal": { "type": "symbol", "name": "mic" }, "small": { "type": "text", "value": "a" } } }, "snapshot": { "revision": 0, "values": {} } },
       "code": "INVALID_INPUT"
+    },
+    {
+      "name": "rejects styles without a layout on an update",
+      "command": "update_layout",
+      "input": { "id": "opaque-handle-1", "snapshot": { "revision": 1, "values": {} }, "styles": { "s": { "size": 12 } } },
+      "code": "INVALID_INPUT"
+    },
+    {
+      "name": "rejects a replace whose layout binds a missing value",
+      "command": "update_layout",
+      "input": { "id": "opaque-handle-1", "snapshot": { "revision": 1, "values": {} }, "layout": { "lockScreen": { "type": "text", "bind": "gone" } } },
+      "code": "INVALID_INPUT"
     }
   ],
   "updates": [
@@ -8103,6 +8115,18 @@
       "name": "rejects an update without the value the small region shows",
       "start": { "activityKey": "demo:1", "schemaVersion": 2, "fallback": "none", "layout": { "lockScreen": { "type": "text", "value": "Recording" }, "small": { "type": "text", "bind": "status" } }, "snapshot": { "revision": 0, "values": { "status": "Live" } } },
       "update": { "id": "opaque-handle-1", "snapshot": { "revision": 1, "values": {} } },
+      "code": "INVALID_INPUT"
+    },
+    {
+      "name": "replaces the layout with one of other keys",
+      "start": { "activityKey": "demo:1", "schemaVersion": 2, "fallback": "none", "layout": { "lockScreen": { "type": "text", "bind": "status", "style": "s" } }, "styles": { "s": { "color": { "bind": "tone" } } }, "snapshot": { "revision": 0, "values": { "status": "On time", "tone": "green" } } },
+      "update": { "id": "opaque-handle-1", "snapshot": { "revision": 1, "values": { "eta": "5 min" } }, "layout": { "lockScreen": { "type": "text", "bind": "eta", "style": "big" } }, "styles": { "big": { "size": 40 } } },
+      "weight": 102
+    },
+    {
+      "name": "rejects a replace whose values do not fit the new layout",
+      "start": { "activityKey": "demo:1", "schemaVersion": 2, "fallback": "none", "layout": { "lockScreen": { "type": "text", "bind": "status", "style": "s" } }, "styles": { "s": { "color": { "bind": "tone" } } }, "snapshot": { "revision": 0, "values": { "status": "On time", "tone": "green" } } },
+      "update": { "id": "opaque-handle-1", "snapshot": { "revision": 1, "values": { "eta": "x" } }, "layout": { "lockScreen": { "type": "progress", "bind": "eta" } } },
       "code": "INVALID_INPUT"
     }
   ],

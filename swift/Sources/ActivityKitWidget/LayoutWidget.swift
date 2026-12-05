@@ -48,7 +48,7 @@ public struct ActivityKitLayoutWidget: Widget {
         ActivityConfiguration(for: LiveActivityLayoutAttributes.self) { context in
             LayoutLockScreen(context: context)
         } dynamicIsland: { context in
-            let document = context.attributes.document
+            let document = context.attributes.document(for: context.state)
             let island = DynamicIsland {
                 DynamicIslandExpandedRegion(.leading, priority: document.priority(of: .expandedLeading)) {
                     Self.placed(Self.clear(LayoutRegionView(context: context, region: .expandedLeading), of: .leading),
@@ -72,8 +72,8 @@ public struct ActivityKitLayoutWidget: Widget {
                 LayoutRegionView(context: context, region: .minimal)
             }
             // The Dynamic Island is always dark.
-            .keylineTint(context.attributes.document.keyline(values: context.state.values).map { Color($0, scheme: .dark) })
-            .widgetURL(context.attributes.document.url(values: context.state.values))
+            .keylineTint(document.keyline(values: context.state.values).map { Color($0, scheme: .dark) })
+            .widgetURL(document.url(values: context.state.values))
             return Self.margined(island, by: document)
         }
     }
@@ -117,7 +117,7 @@ private struct LayoutLockScreen: View {
 
     var body: some View {
         let host = LayoutActivityHost(context: context)
-        let document = context.attributes.document
+        let document = context.attributes.document(for: context.state)
         // The Lock Screen tree, or what the layout shows where the system asks for the small family.
         let content = LayoutContentView(document: document, values: context.state.values, isStale: host.isStale,
                                         button: host.button, toggle: host.toggle, custom: host.custom)
@@ -184,7 +184,7 @@ private struct LayoutRegionView: View {
 
     var body: some View {
         let host = LayoutActivityHost(context: context)
-        LayoutView(document: context.attributes.document, values: context.state.values, region: region, isStale: host.isStale,
+        LayoutView(document: context.attributes.document(for: context.state), values: context.state.values, region: region, isStale: host.isStale,
                    button: host.button, toggle: host.toggle, custom: host.custom)
     }
 }

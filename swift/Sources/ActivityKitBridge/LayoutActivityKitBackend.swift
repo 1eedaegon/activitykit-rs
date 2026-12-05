@@ -47,7 +47,9 @@ final class LayoutActivityKitBackend: LayoutActivityBackend {
     func update(_ activity: LayoutActivity, snapshot: LayoutSnapshot) async throws -> LayoutActivity {
         let presentation = presentations.update(id: activity.id, revision: snapshot.revision)
         let (updated, score) = try await system.update(activity.id, state: snapshot, relevance: presentation?.relevance, alert: presentation?.alert)
-        return describe(updated, relevance: score)
+        // ActivityKit can still show the content before this one when the update returns: what is left out follows the
+        // layout just sent, a replace's included.
+        return describe(updated, relevance: score, sent: snapshot)
     }
 
     func end(_ activity: LayoutActivity, policy: EndPolicy) async throws -> LayoutActivity {
@@ -65,11 +67,14 @@ final class LayoutActivityKitBackend: LayoutActivityBackend {
                        degradedFeatures: activity.degradedFeatures, relevance: relevance)
     }
 
-    private func describe(_ activity: Activity<LiveActivityLayoutAttributes>, relevance: Double? = nil) -> LayoutActivity {
-        LayoutActivity(id: activity.attributes.instanceID, attributes: activity.attributes, snapshot: system.state(of: activity),
-                       state: system.lifecycle(of: activity),
-                       degradedFeatures: activity.attributes.document.degradedFeatures(registered: customViews, drawsSmall: drawsSmall),
-                       relevance: relevance ?? system.relevance(of: activity))
+    private func describe(_ activity: Activity<LiveActivityLayoutAttributes>, relevance: Double? = nil,
+                          sent: LayoutSnapshot? = nil) -> LayoutActivity {
+        let shown = sent ?? system.state(of: activity)
+        // What the widget leaves out of the layout it draws: the start's, or the one a replace brought.
+        return LayoutActivity(id: activity.attributes.instanceID, attributes: activity.attributes, snapshot: shown,
+                              state: system.lifecycle(of: activity),
+                              degradedFeatures: activity.attributes.document(for: shown).degradedFeatures(registered: customViews, drawsSmall: drawsSmall),
+                              relevance: relevance ?? system.relevance(of: activity))
     }
 }
 #endif

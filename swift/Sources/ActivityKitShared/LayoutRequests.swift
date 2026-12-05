@@ -88,14 +88,35 @@ public struct LayoutRequest: Codable, Sendable {
 public struct LayoutUpdateRequest: Codable, Sendable {
     public let id: String
     public let snapshot: LayoutSnapshot
-    public init(id: String, snapshot: LayoutSnapshot) { self.id = id; self.snapshot = snapshot }
+    /// A layout that replaces the activity's, from `layout` and `styles` beside the snapshot.
+    public let document: LayoutDocument?
+    public init(id: String, snapshot: LayoutSnapshot, document: LayoutDocument? = nil) {
+        self.id = id; self.snapshot = snapshot; self.document = document
+    }
     public init(from decoder: Decoder) throws {
         var object = try LayoutReader(decoder)
         id = try object.need("id"); snapshot = try object.need("snapshot")
+        let layout: LayoutRegions? = try object.take("layout")
+        let styles: [String: LayoutStyle]? = try object.take("styles")
+        // Styles belong to a layout.
+        if layout == nil, styles != nil { throw LayoutReader.mismatch }
+        document = layout.map { LayoutDocument(layout: $0, styles: styles) }
         try object.finish()
     }
-    /// Payload weight of the values.
-    public var weight: Int { snapshot.values.wireWeight }
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: LayoutMemberKey.self)
+        try container.encode(id, forKey: LayoutMemberKey("id"))
+        try container.encode(snapshot, forKey: LayoutMemberKey("snapshot"))
+        try container.encodeIfPresent(document?.layout, forKey: LayoutMemberKey("layout"))
+        try container.encodeIfPresent(document?.styles, forKey: LayoutMemberKey("styles"))
+    }
+    /// Payload weight of the values, and of the layout a replace brings.
+    public var weight: Int { snapshot.values.wireWeight + (document?.weight ?? 0) }
+    /// The content this update gives `shown`'s activity: its snapshot, with the layout it replaces, else the one the
+    /// activity shows, which ActivityKit keeps only as long as every content carries it.
+    public func content(after shown: LayoutSnapshot) -> LayoutSnapshot {
+        snapshot.with(document: document ?? shown.document)
+    }
 }
 
 /// The input of `end_layout`: the handle, the dismissal policy and, optionally, the final content.
@@ -140,6 +161,11 @@ public struct LiveActivityLayoutAttributes: Codable, Sendable {
     }
 }
 
+extension LiveActivityLayoutAttributes {
+    /// The layout to draw `state` with: the one a replace carried, else the start's.
+    public func document(for state: LayoutSnapshot) -> LayoutDocument { state.document ?? document }
+}
+
 #if os(iOS)
 @available(iOS 16.1, *)
 extension LiveActivityLayoutAttributes: ActivityAttributes {}
@@ -150,38 +176,29 @@ private struct LayoutPayload: Encodable {
     let contentState: LayoutSnapshot
 }
 extension PayloadLimit {
+    /// A start: its attributes and its first content together, a stricter check than ActivityKit's, which takes up to
+    /// 4 KB of each.
     public static func check(attributes: LiveActivityLayoutAttributes, snapshot: LayoutSnapshot) throws {
-        try check(size: try JSONEncoder().encode(LayoutPayload(attributes: attributes, contentState: snapshot)).count)
-    }
-
-    /// The same check with the size of the attributes measured before: the payload is the two members and the bytes
-    /// of the object around them, whatever the order of its keys.
-    public static func check(_ measure: LayoutAttributesMeasure, snapshot: LayoutSnapshot) throws {
-        try check(size: size(measure, snapshot: snapshot))
-    }
-
-    static func size(_ measure: LayoutAttributesMeasure, snapshot: LayoutSnapshot) throws -> Int {
-        measure.attributeBytes + (try JSONEncoder().encode(snapshot).count) + wrapperBytes
-    }
-
-    /// What `{"attributes":…,"contentState":…}` adds to its two members.
-    static let wrapperBytes = #"{"attributes":,"contentState":}"#.utf8.count
-
-    private static func check(size: Int) throws {
-        guard size <= bytes else {
+        guard try JSONEncoder().encode(LayoutPayload(attributes: attributes, contentState: snapshot)).count <= bytes else {
             throw ActivityFailure("PAYLOAD_TOO_LARGE", "Activity attributes and state exceed 4 KB.")
+        }
+    }
+
+    /// An update or an end with content: its content state alone, the layout of a replace included, as ActivityKit
+    /// counts it whatever the attributes hold. ActivityKit drops a larger one without an error.
+    public static func check(state snapshot: LayoutSnapshot) throws {
+        guard try JSONEncoder().encode(snapshot).count <= stateBytes else {
+            throw ActivityFailure("PAYLOAD_TOO_LARGE", "Activity state exceeds 3900 bytes.")
         }
     }
 }
 
 /// What the checks of an update need of an activity's attributes, which never change: the weight of the layout and
-/// its styles, and the size of the attributes encoded. Measured once for each activity: when every update measured
-/// them again they were most of its checks (an encoding of up to 4 KB and a walk of every node).
+/// its styles. Measured once for each activity: when every update measured it again it was most of its checks (a walk
+/// of every node).
 public struct LayoutAttributesMeasure: Equatable, Sendable {
     public let documentWeight: Int
-    public let attributeBytes: Int
-    public init(_ attributes: LiveActivityLayoutAttributes) throws {
+    public init(_ attributes: LiveActivityLayoutAttributes) {
         documentWeight = attributes.document.weight
-        attributeBytes = try JSONEncoder().encode(attributes).count
     }
 }

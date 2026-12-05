@@ -167,10 +167,15 @@ extension LayoutRequest {
 }
 
 extension LayoutUpdateRequest {
-    /// The rules of an update that need no activity.
+    /// The rules of an update that need no activity. A replace is checked as a start: its layout, the values against
+    /// it, and the weight of both.
     public func validate() throws {
         guard LayoutRules.isHandle(id) else { throw LayoutRules.handle }
-        try snapshot.validate()
+        guard let document else { return try snapshot.validate() }
+        try snapshot.validateShape()
+        try document.validate()
+        try document.validateReferences(snapshot.values)
+        guard document.weight + snapshot.values.wireWeight <= LayoutRules.maxWeight else { throw LayoutRules.heavy }
     }
 }
 

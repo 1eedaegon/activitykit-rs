@@ -36,8 +36,9 @@ public struct LayoutActivityRecord: Encodable, Sendable {
     public let relevance: Double?
     init(id: String, activityKey: String, schemaVersion: Int, snapshot: LayoutSnapshot, state: String, degradedFeatures: [String] = [],
          relevance: Double? = nil) {
-        self.id = id; self.activityKey = activityKey; self.schemaVersion = schemaVersion; self.snapshot = snapshot; self.state = state
-        self.degradedFeatures = degradedFeatures; self.relevance = relevance
+        // Rust reads the content alone: the layout stays in ActivityKit.
+        self.id = id; self.activityKey = activityKey; self.schemaVersion = schemaVersion; self.snapshot = snapshot.with(document: nil)
+        self.state = state; self.degradedFeatures = degradedFeatures; self.relevance = relevance
     }
 }
 
@@ -175,21 +176,27 @@ public final class LayoutActivityController {
         }
     }
 
-    /// The values must keep the keys and types accepted at start and satisfy the stored layout.
+    /// The values must keep the keys and types of the content shown and satisfy the layout shown: the start's, or the
+    /// one a replace brought, which every later content carries. A replace brings a layout and values of its own,
+    /// checked as a start is.
     public func update(_ request: LayoutUpdateRequest) async throws -> LayoutActivityRecord {
         try request.validate()
-        return try await lifecycle.update(id: request.id, snapshot: request.snapshot,
-            validate: { try request.snapshot.validate(replacing: $0.snapshot, in: $0.attributes.document, documentWeight: try self.measure($0).documentWeight) },
-            check: { try PayloadLimit.check(try self.measure($0), snapshot: request.snapshot) })
+        return try await lifecycle.update(id: request.id, content: { request.content(after: $0.snapshot) },
+            validate: { activity, snapshot in
+                if request.document != nil { return }
+                try self.validate(snapshot, replacing: activity)
+            },
+            check: { _, snapshot in try PayloadLimit.check(state: snapshot) })
     }
 
-    /// Final content must keep the keys and types accepted at start and satisfy the stored layout, as an update does.
+    /// Final content must keep the keys and types of the content shown and satisfy the layout shown, as an update
+    /// does, and keeps that layout.
     public func end(_ request: LayoutEndRequest) async throws -> LayoutActivityRecord {
         try request.validate()
         let content = request.snapshot.map { snapshot in
-            ActivityLifecycle<LayoutActivity>.FinalContent(snapshot: snapshot,
-                validate: { try snapshot.validate(replacing: $0.snapshot, in: $0.attributes.document, documentWeight: try self.measure($0).documentWeight) },
-                check: { try PayloadLimit.check(try self.measure($0), snapshot: snapshot) })
+            ActivityLifecycle<LayoutActivity>.FinalContent(snapshot: { snapshot.with(document: $0.snapshot.document) },
+                validate: { activity, content in try self.validate(content, replacing: activity) },
+                check: { _, content in try PayloadLimit.check(state: content) })
         }
         // Also when the end fails after the system ended the activity. An activity that the system or the person
         // ends keeps its few bytes here until the process ends.
@@ -197,10 +204,17 @@ public final class LayoutActivityController {
         return try await lifecycle.end(id: request.id, policy: request.policy, content: content)
     }
 
+    /// New content against the activity's shown content and layout; the weight of a replaced layout is its own.
+    private func validate(_ snapshot: LayoutSnapshot, replacing activity: LayoutActivity) throws {
+        let shown = activity.attributes.document(for: activity.snapshot)
+        try snapshot.validate(replacing: activity.snapshot, in: shown,
+                              documentWeight: activity.snapshot.document?.weight ?? self.measure(activity).documentWeight)
+    }
+
     /// The measure of an activity's attributes, taken at the first update or end with content that needs it.
-    private func measure(_ activity: LayoutActivity) throws -> LayoutAttributesMeasure {
+    private func measure(_ activity: LayoutActivity) -> LayoutAttributesMeasure {
         if let known = measures[activity.id] { return known }
-        let measure = try LayoutAttributesMeasure(activity.attributes)
+        let measure = LayoutAttributesMeasure(activity.attributes)
         measures[activity.id] = measure
         measurements += 1
         return measure

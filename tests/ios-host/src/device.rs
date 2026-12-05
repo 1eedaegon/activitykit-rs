@@ -65,6 +65,63 @@ pub(crate) fn apns(reporter: &Reporter) -> Outcome {
     Err("no push ended the activity within 15 minutes".into())
 }
 
+// AK-REPLACE-6
+/// `apns` for a replace by push: a start whose layout is about 3 KB, so that a pushed content of 3 to 4 KB (escaped
+/// characters make its bytes exceed its weight) tells whether ActivityKit counts the attributes beside it asks for a token and writes it to `Documents/apns-token.txt`; then
+/// `examples/apns-sender replace`, `update` and `end-replaced` push to it, and each content that a push brings is
+/// reported with its revision and the length of its status, until a push ends the activity.
+pub(crate) fn apns_replace(reporter: &Reporter) -> Outcome {
+    let kit = prepared(reporter)?;
+    let events = kit.events();
+    // A stack holds at most 12 children: the filler is two stacks of 200-letter lines.
+    let filler = |lines: usize| vstack((0..lines).map(|_| text("s".repeat(200)).style("filler")));
+    let layout = Layout::new(vstack([
+        text("Start layout"),
+        text(Bound::key("status")),
+        filler(7),
+        filler(6),
+    ]))
+    .style("filler", Style::new().size(6.0).line_limit(1));
+    let start = Start::new(layout, values! { "status" => "Waiting for a push" })
+        .key("host:apns-replace")
+        .push(Push::Token);
+    let activity = block_on(kit.start_with(start)).map_err(|error| format!("start: {error}"))?;
+    reporter.say(format!("started {}", activity.id()));
+    let token = next_event(&events, Duration::from_secs(60), |event| match event {
+        Event::PushToken { token, .. } => Some(token),
+        _ => None,
+    })
+    .ok_or("ActivityKit gave no push token within 60 s")?;
+    keep("apns-token.txt", &token.to_string())?;
+    reporter.say(format!("token {token}"));
+    let deadline = Instant::now() + PUSHES_FOR;
+    while Instant::now() < deadline {
+        let Some(event) = next_event(&events, Duration::from_secs(5), Some) else {
+            continue;
+        };
+        match event {
+            Event::Updated { activity, .. } => {
+                let status = match activity.values().get("status") {
+                    Some(Value::Text(text)) => text.clone(),
+                    other => format!("{other:?}"),
+                };
+                let head: String = status.chars().take(24).collect();
+                reporter.say(format!(
+                    "pushed revision {:?}, status {head:?} of {} characters",
+                    activity.revision(),
+                    status.chars().count()
+                ));
+            }
+            Event::State { state, .. } if matches!(state, State::Ended | State::Dismissed) => {
+                reporter.say(format!("a push ended the activity: {state:?}"));
+                return Ok(());
+            }
+            _ => {}
+        }
+    }
+    Err("no push ended the activity within 15 minutes".into())
+}
+
 // AK-PRIVACY-1, AK-RENDER-17, AK-START-13, AK-START-14
 /// What a locked phone shows, in one run with `tour-check` after it (docs/testing.md has the steps). Three activities:
 /// a guide with a line marked sensitive and a box whose color follows the appearance; a transient one, which the

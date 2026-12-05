@@ -135,15 +135,20 @@ impl Activity {
             update.timestamp,
             update.revision,
             |revision, timestamp, _known| {
-                let input = LayoutUpdateInput {
-                    id: self.shared.id.clone(),
-                    snapshot: LayoutSnapshot {
+                let mut input = LayoutUpdateInput::new(
+                    self.shared.id.clone(),
+                    LayoutSnapshot {
                         revision,
                         values: update.values.clone(),
                         stale_at: update.stale_at.map(millis).transpose()?,
                         timestamp: Some(timestamp),
                     },
-                };
+                );
+                if let Some(layout) = &update.layout {
+                    let (layout, styles) = layout.clone().into_wire();
+                    input.layout = Some(layout);
+                    input.styles = styles;
+                }
                 input.validate()?;
                 envelope(&input, update.relevance, update.alert.as_ref())
             },

@@ -135,7 +135,19 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "snapshot"],
-      "properties": { "id": { "$ref": "#/$defs/id" }, "snapshot": { "$ref": "#/$defs/layoutSnapshot" } }
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "snapshot": { "$ref": "#/$defs/layoutSnapshot" },
+        "layout": { "$ref": "#/$defs/layout" },
+        "styles": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 24,
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": { "$ref": "#/$defs/style" }
+        }
+      },
+      "dependentRequired": { "styles": ["layout"] }
     },
     "layoutSnapshot": {
       "type": "object",

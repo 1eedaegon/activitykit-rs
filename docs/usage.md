@@ -56,7 +56,8 @@ ActivityKit, when it knows its revision, else the one the list gives, or `None` 
 
 ## Layouts
 
-A layout is a tree per region and a table of styles. The tree is fixed when the activity starts; values change it.
+A layout is a tree per region and a table of styles. The tree is set when the activity starts; values change it, and
+an update can replace it ([Replacing the layout](#replacing-the-layout)).
 
 ```rust
 use activitykit::{Bound, Layout, Style};
@@ -440,6 +441,29 @@ The system ends an activity after 8 hours and removes it from the Lock Screen af
 every handle and the kit, or ending the process never ends the activity; dropping a future does not cancel its
 request.
 
+### Replacing the layout
+
+```rust
+use activitykit::{Bound, Layout, Update, values};
+use activitykit::layout::{text, vstack};
+
+let delivered = Layout::new(vstack([text("Delivered"), text(Bound::key("at"))]));
+activity.update_with(Update::new(values! { "at" => "14:02" }).layout(delivered)).await?;
+// Later updates send the new layout's keys.
+activity.update(values! { "at" => "14:05" }).await?;
+```
+
+`Update::layout` gives a running activity another layout and its styles. The update's values follow the new layout
+and may have other keys than the start's; it is checked as a start is, and later updates and an end with values are
+checked against it. ActivityKit never changes an activity's attributes, where the start's layout is, so the new
+layout travels in the content: the Swift layer sends it with this update and with every later update and end with
+values. A server's push has to do the same, `Payload::update(values).layout(layout)` or
+`Payload::end_with(values).layout(layout)`, in every push after a replace: one without it brings the start's layout
+back with the pushed values. The card takes the new layout's height, and the system animates the change as it does
+any update: the card resizes while the old content fades out and the new fades in. A widget extension built with
+activitykit before 1.1 does not read a layout in the content and keeps drawing the start's layout with the new values:
+update the widget extension with the crate.
+
 ## After a relaunch
 
 ```rust
@@ -450,7 +474,7 @@ for activity in kit.activities().await? {
 
 The Swift layer keeps receipts of accepted requests in Application Support (`activitykit/receipts-v2.json`), because
 ActivityKit can report an update late. By default a receipt holds the activity's key and its last accepted values in
-plain text, in a file only the app's user can read, which iOS protects until the device is first unlocked after a
+plain text (and the layout of a replace, which travels with the values), in a file only the app's user can read, which iOS protects until the device is first unlocked after a
 restart. With `Receipts::Redacted` it holds the key, the state, the accepted revision and a SHA-256 digest of the
 content without its timestamp instead of the values; a digest of guessable values, such as a flag or a short word, can
 be guessed. So can the start's fingerprint, a SHA-256 of the layout and the first values, which the receipt and

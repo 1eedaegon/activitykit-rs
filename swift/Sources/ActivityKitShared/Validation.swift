@@ -11,7 +11,11 @@ extension EndPolicy {
     }
 }
 
-/// ActivityKit's limit of attributes and content state together, encoded.
+/// ActivityKit's limits: about 4 KB of encoded attributes and 4 KB of encoded content state, each on its own.
 public enum PayloadLimit {
+    /// A start's attributes and first content together, a stricter check than ActivityKit's.
     public static let bytes = 4096
+    /// An update's or an end's content state. ActivityKit dropped content states from 4007 bytes (of this layer's
+    /// encoding) on iOS 18.0 and from about 4100 on iOS 16.2 and 26.3, without an error: the check keeps below both.
+    public static let stateBytes = 3900
 }

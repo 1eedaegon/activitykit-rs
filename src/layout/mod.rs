@@ -1,4 +1,4 @@
-//! The layout DSL: a tree of nodes per region and a table of styles. The tree is fixed when the activity starts;
+//! The layout DSL: a tree of nodes per region and a table of styles. The tree is set when the activity starts;
 //! an update sends values, which bound text and bound style members read.
 //!
 //! ```

@@ -4,7 +4,9 @@
 //!
 //! ```text
 //! apns-sender update <revision> '<values as JSON>'    to an activity's push token
+//! apns-sender replace <revision> '<values as JSON>'   the same, with another layout: `replaced()` below
 //! apns-sender end [<revision> '<values as JSON>']     to an activity's push token
+//! apns-sender end-replaced <revision> '<values>'      an end with values, keeping that layout
 //! apns-sender start <key> '<values as JSON>'          to the app's push-to-start token (iOS 17.2)
 //! ```
 //!
@@ -13,9 +15,9 @@
 //! `Event::PushToStartToken`) and `APNS_HOST` (default `api.sandbox.push.apple.com`, for development builds; production
 //! is `api.push.apple.com`). The key never leaves this process: keep the `.p8` file out of any repository.
 
-use activitykit::layout::text;
+use activitykit::layout::{text, vstack};
 use activitykit::push::{PRIORITY_NOW, PUSH_TYPE, Payload, topic};
-use activitykit::{Alert, Bound, Layout, Values};
+use activitykit::{Alert, Bound, Layout, Style, Values};
 use jsonwebtoken::{Algorithm, EncodingKey, Header};
 use serde::Serialize;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -49,6 +51,16 @@ fn provider_token() -> Result<String, Failure> {
     )?)
 }
 
+/// The layout that `replace` and `end-replaced` push, which every push after a replace has to carry: ActivityKit
+/// replaces the whole content state, and one without it shows the start's layout again.
+fn replaced() -> Layout {
+    Layout::new(vstack([
+        text("Replaced by a push").style("title"),
+        text(Bound::key("status")),
+    ]))
+    .style("title", Style::new().size(24.0))
+}
+
 /// The payload that the arguments ask for.
 fn payload(arguments: &[String]) -> Result<Payload, Failure> {
     let values = |at: usize| -> Result<Values, Failure> {
@@ -63,6 +75,8 @@ fn payload(arguments: &[String]) -> Result<Payload, Failure> {
     };
     match arguments.first().map(String::as_str) {
         Some("update") => Ok(Payload::update(values(2)?).revision(revision(1)?)),
+        Some("replace") => Ok(Payload::update(values(2)?).revision(revision(1)?).layout(replaced())),
+        Some("end-replaced") => Ok(Payload::end_with(values(2)?).revision(revision(1)?).layout(replaced())),
         Some("end") if arguments.len() > 1 => Ok(Payload::end_with(values(2)?).revision(revision(1)?)),
         Some("end") => Ok(Payload::end()),
         Some("start") => {
@@ -71,7 +85,7 @@ fn payload(arguments: &[String]) -> Result<Payload, Failure> {
             let layout = Layout::new(text(Bound::key("status")));
             Ok(Payload::start(id, key.as_str(), layout, values(2)?).alert(Alert::new("Started", "By a push")))
         }
-        _ => Err("usage: apns-sender update <revision> '<values>' | end [<revision> '<values>'] | start <key> '<values>'".into()),
+        _ => Err("usage: apns-sender update|replace <revision> '<values>' | end [<revision> '<values>'] | end-replaced <revision> '<values>' | start <key> '<values>'".into()),
     }
 }
 

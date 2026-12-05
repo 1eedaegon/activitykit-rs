@@ -201,10 +201,7 @@ fn typed_requests_meet_the_same_rules() {
     assert_eq!(input.validate(), Err(Error::invalid()));
 
     let snapshot = typed().snapshot;
-    let mut update = LayoutUpdateInput {
-        id: "id".into(),
-        snapshot,
-    };
+    let mut update = LayoutUpdateInput::new("id", snapshot);
     assert_eq!(update.validate(), Ok(()));
     for key in ["a", "b", "c", "d"] {
         let values = &mut update.snapshot.values;
@@ -223,9 +220,11 @@ fn an_update_is_checked_against_its_start() {
     let typed = |input: Json| serde_json::from_value::<LayoutStartInput>(input).unwrap();
     let base = typed(start());
     let values = start()["snapshot"]["values"].clone();
-    let update = |values: Json| LayoutUpdateInput {
-        id: "id".into(),
-        snapshot: serde_json::from_value(json!({"revision":2,"values":values})).unwrap(),
+    let update = |values: Json| {
+        LayoutUpdateInput::new(
+            "id",
+            serde_json::from_value(json!({"revision":2,"values":values})).unwrap(),
+        )
     };
     let with = |key: &str, value: Json| {
         let mut values = values.clone();
