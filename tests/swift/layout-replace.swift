@@ -93,6 +93,14 @@ extension LifecycleTests {
         expect(backend.updates == updates, "the same content again is a repeat, the layout included")
         let again = try await controller.update(try replaceRequest(started.id, revision: 2, eta: "4 min"))
         expect(again.snapshot.revision == 2 && backend.updates == updates, "the replace that the layout already shows is a repeat too")
+        // The content of a start has no layout of its own: a replace at the revision a start shows is other content,
+        // even with the start's own layout and values.
+        let fresh = try await controller.start(meterRequest("job:same"))
+        let ownLayout = #"{"id":"\#(fresh.id)","snapshot":{"revision":0,"values":{"title":"Download","progress":0}},"#
+            + #""layout":{"lockScreen":\#(meterLayout)}}"#
+        await expectError("CONFLICT") {
+            _ = try await controller.update(try JSONDecoder.layoutRequests().decode(LayoutUpdateRequest.self, from: Data(ownLayout.utf8)))
+        }
         await expectError("CONFLICT") { _ = try await controller.update(try replaceRequest(started.id, revision: 2, eta: "3 min")) }
         var end = LayoutEndRequest(id: started.id, policy: EndPolicy(kind: "immediate", at: nil),
                                    snapshot: LayoutSnapshot(revision: 3, values: ["eta": .string("done")]))
