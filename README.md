@@ -14,7 +14,7 @@ Island, in StandBy and on Apple Watch. The app updates it, or a server does with
 
 ```toml
 [dependencies]
-activitykit = "1.0"
+activitykit = "1.1"
 ```
 
 Building for an iOS target compiles the Swift bridge into your Rust library, so it needs Xcode. On other targets the

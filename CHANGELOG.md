@@ -5,6 +5,11 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-05
+
+- feat: replace the layout of a running activity (`ea3e24d`)
+- docs: say what the phone scenario measures and which layer checks 3900 bytes (`6194230`)
+
 A running activity can take another layout: `Update::layout`, and `Payload::layout` for a server's update and end.
 The new layout travels in the content state, so a widget extension built before 1.1 keeps drawing the start's
 layout: update it with the crate.
