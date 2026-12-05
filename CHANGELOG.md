@@ -5,6 +5,12 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+## 1.0.5 - 2026-12-05
+
+- fix: launch on iOS 16 and 17 when the app is built for iOS 16.1 or later with Xcode 26 (`2d61f97`)
+- docs: say that the weak-reference check reads Swift symbols (`888cb66`)
+- test: read the bridge the build checks just made, not one a cache kept (`2b8336e`)
+
 From 0.5.0 to 1.0.4, an app whose Rust library was built for iOS 16.1 or later (`IPHONEOS_DEPLOYMENT_TARGET`) with
 Swift 6.2 (Xcode 26) did not launch on iOS 16 and 17: the bridge referenced ActivityKit's `ActivityStyle`, which the SDK
 declares from iOS 16.1 but only iOS 18 has, and dyld stopped the app (`Symbol not found:
