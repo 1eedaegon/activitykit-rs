@@ -6,7 +6,8 @@
 #
 # Needs Xcode, XcodeGen and the Rust target of this Mac's simulator. Optional: OUT (default ./output), CARGO_TARGET_DIR
 # (default ./target), DERIVED_DATA, RUNTIME and DEVICE_TYPE (simctl identifiers; default the newest iOS and iPhone Pro),
-# ONLY (one test, such as PolicyTests/testDismissalsAndRelevance) and REPEAT (run the tests that many times in a row).
+# ONLY (one test, such as PolicyTests/testDismissalsAndRelevance), REPEAT (run the tests that many times in a row) and
+# DEPLOYMENT (the iOS the Rust library and its Swift bridge are built for; default 15.0, the oldest the crate builds for).
 #
 # BUILD_KEY names the inputs of the build (CI passes a hash of them, from tests/ci/cache.sh). After a build, run.sh
 # writes it next to the products in DERIVED_DATA. When DERIVED_DATA already holds the complete products of a build with
@@ -43,8 +44,9 @@ if not pros:
     sys.exit(f"{sys.argv[1]} simulates no iPhone Pro: name a phone in DEVICE_TYPE")
 print(max(pros)[1])' "$runtime")}
 fi
-# The iOS the host's Rust code is built for: the oldest the crate builds for.
-deployment=15.0
+# The iOS the host's Rust code is built for: the oldest the crate builds for, unless DEPLOYMENT says otherwise. An app
+# built for iOS 16.1 or later links ActivityKit's symbols as its SDK declares them available.
+deployment=${DEPLOYMENT:-15.0}
 mkdir -p "$out"
 rm -f "$out"/*.png "$out/host.log" "$out/passed"
 
