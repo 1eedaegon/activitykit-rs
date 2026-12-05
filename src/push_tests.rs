@@ -312,3 +312,61 @@ fn a_pushed_alert_names_its_sound() {
         .alert(Alert::new("Louder", "x").sound("../alarm.caf"));
     assert_eq!(unsound.to_value().unwrap_err().code(), "INVALID_INPUT");
 }
+
+/// The layout a replace pushes: other keys than the sketch's.
+fn replacement() -> Layout {
+    Layout::new(vstack([
+        text("Replaced").style("big"),
+        text(Bound::key("eta")),
+    ]))
+    .style("big", Style::new().size(40.0))
+}
+
+// AK-REPLACE-6
+#[test]
+fn an_update_or_an_end_pushes_a_layout_in_its_content_state() {
+    let update = Payload::update(values! { "eta" => "5 min" })
+        .revision(4)
+        .layout(replacement())
+        .sent_at(at(1_700_000_001_000))
+        .to_value()
+        .unwrap();
+    let state = &update["aps"]["content-state"];
+    assert_eq!(state["revision"], 4);
+    assert_eq!(state["values"], json!({"eta": "5 min"}));
+    assert_eq!(state["layout"]["lockScreen"]["type"], "vstack");
+    assert_eq!(state["styles"]["big"]["size"], 40.0);
+    let end = Payload::end_with(values! { "eta" => "done" })
+        .revision(5)
+        .layout(replacement())
+        .to_value()
+        .unwrap();
+    assert_eq!(end["aps"]["event"], "end");
+    assert_eq!(
+        end["aps"]["content-state"]["layout"]["lockScreen"]["type"],
+        "vstack"
+    );
+    let plain = Payload::update(first()).revision(2).to_value().unwrap();
+    assert!(plain["aps"]["content-state"].get("layout").is_none());
+}
+
+// AK-REPLACE-6
+#[test]
+fn a_pushed_layout_is_checked_and_belongs_to_content() {
+    let unbound = Payload::update(values! { "eta" => "5 min" })
+        .revision(4)
+        .layout(Layout::new(text(Bound::key("missing"))));
+    assert_eq!(unbound.to_value().unwrap_err().code(), "INVALID_INPUT");
+    let bare_end = Payload::end().layout(replacement());
+    assert_eq!(bare_end.to_value().unwrap_err().code(), "INVALID_INPUT");
+    let start = Payload::start("la-1", "job:1", sketch(), first())
+        .alert(Alert::new("Started", "x"))
+        .layout(replacement());
+    assert_eq!(start.to_value().unwrap_err().code(), "INVALID_INPUT");
+    let heavy = Payload::update(values! {
+        "eta" => "x".repeat(1000), "a" => "x".repeat(1000), "b" => "x".repeat(1000), "c" => "x".repeat(1000)
+    })
+    .revision(4)
+    .layout(replacement());
+    assert_eq!(heavy.to_value().unwrap_err().code(), "PAYLOAD_TOO_LARGE");
+}

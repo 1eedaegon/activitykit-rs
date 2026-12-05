@@ -130,8 +130,10 @@ final class ActivityLifecycle<Activity: LifecycleActivity> {
         }
     }
 
-    func update(id: String, snapshot: Activity.Snapshot, validate: (Activity) throws -> Void,
-                check: (Activity) throws -> Void) async throws -> Activity.Record {
+    /// `content` makes the update's content for the activity it finds, `validate` checks it against the activity and
+    /// `check` its payload.
+    func update(id: String, content: (Activity) throws -> Activity.Snapshot, validate: (Activity, Activity.Snapshot) throws -> Void,
+                check: (Activity, Activity.Snapshot) throws -> Void) async throws -> Activity.Record {
         try await queue.run {
             try self.load()
             let activity = try await self.active(id)
@@ -140,7 +142,8 @@ final class ActivityLifecycle<Activity: LifecycleActivity> {
             guard activity.state != "pending" else {
                 throw ActivityFailure("CONFLICT", "The activity has not started yet; update it once it is active.")
             }
-            try validate(activity)
+            let snapshot = try content(activity)
+            try validate(activity, snapshot)
             let receipt = self.receipts.first { $0.id == id }
             let current = Activity.revision(of: activity.snapshot), revision = Activity.revision(of: snapshot)
             let floor = max(current, receipt?.entry.revision ?? current)
@@ -156,7 +159,7 @@ final class ActivityLifecycle<Activity: LifecycleActivity> {
                 guard case .digest(let digest)? = receipt?.entry.content, digest == (try Activity.digest(of: snapshot)) else { throw conflict }
                 return activity.with(snapshot: snapshot, state: activity.state).record
             }
-            try check(activity)
+            try check(activity, snapshot)
             let observed = try await self.backend.update(activity, snapshot)
             let accepted = observed.with(snapshot: snapshot, state: observed.state)
             try self.remember(accepted)
@@ -164,11 +167,12 @@ final class ActivityLifecycle<Activity: LifecycleActivity> {
         }
     }
 
-    /// New final content for an end: the snapshot, its check against the activity, and the payload check.
+    /// New final content for an end: how it is made for the activity, its check against the activity, and the payload
+    /// check.
     struct FinalContent {
-        let snapshot: Activity.Snapshot
-        let validate: (Activity) throws -> Void
-        let check: (Activity) throws -> Void
+        let snapshot: (Activity) throws -> Activity.Snapshot
+        let validate: (Activity, Activity.Snapshot) throws -> Void
+        let check: (Activity, Activity.Snapshot) throws -> Void
     }
 
     func end(id: String, policy: EndPolicy, content: FinalContent? = nil) async throws -> Activity.Record {
@@ -188,18 +192,19 @@ final class ActivityLifecycle<Activity: LifecycleActivity> {
             // Final content follows the rules of an update: the keys and types of the start, a revision not older than
             // the accepted one, and at the accepted revision only the same content.
             if let content {
-                try content.validate(activity)
+                let snapshot = try content.snapshot(activity)
+                try content.validate(activity, snapshot)
                 let receipt = self.receipts.first { $0.id == id }
-                let current = Activity.revision(of: activity.snapshot), revision = Activity.revision(of: content.snapshot)
+                let current = Activity.revision(of: activity.snapshot), revision = Activity.revision(of: snapshot)
                 let floor = max(current, receipt?.entry.revision ?? current)
                 guard revision >= floor else {
                     throw ActivityFailure("STALE_REVISION", "The revision is older than the current activity state.")
                 }
-                if revision == floor, revision != current || !Activity.sameContent(content.snapshot, activity.snapshot) {
+                if revision == floor, revision != current || !Activity.sameContent(snapshot, activity.snapshot) {
                     throw ActivityFailure("CONFLICT", "This revision already contains different state.")
                 }
-                try content.check(activity)
-                let result = try await self.backend.end(activity.with(snapshot: content.snapshot, state: activity.state), policy)
+                try content.check(activity, snapshot)
+                let result = try await self.backend.end(activity.with(snapshot: snapshot, state: activity.state), policy)
                 try self.remember(result)
                 return result.record
             }

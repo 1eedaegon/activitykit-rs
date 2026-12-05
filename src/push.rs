@@ -5,7 +5,9 @@
 
 use crate::{
     Alert, Error, Layout, Result, Values,
-    contract::{Fallback, LayoutRegions, LayoutSnapshot, LayoutStartInput, Validate},
+    contract::{
+        Fallback, LayoutRegions, LayoutSnapshot, LayoutStartInput, LayoutUpdateInput, Validate,
+    },
     kit::millis,
     layout::Style,
 };
@@ -147,6 +149,7 @@ pub struct Payload {
     dismiss_at: Option<SystemTime>,
     sent_at: Option<SystemTime>,
     input_push_token: bool,
+    layout: Option<Layout>,
 }
 
 enum PushEvent {
@@ -186,6 +189,7 @@ impl Payload {
             dismiss_at: None,
             sent_at: None,
             input_push_token: false,
+            layout: None,
         }
     }
 
@@ -227,6 +231,15 @@ impl Payload {
             })),
             Some(values.into()),
         )
+    }
+
+    /// The layout of an update or of an end with values, in its content state: a replace
+    /// ([`Update::layout`](crate::Update::layout)), and every push after one. ActivityKit replaces the whole content
+    /// state, so a server that replaced the layout sends it again in each later update and end with values, or the
+    /// widget draws the start's layout again.
+    pub fn layout(mut self, layout: Layout) -> Self {
+        self.layout = Some(layout);
+        self
     }
 
     /// The content's revision: required for an update and for an end with values; 0 for a start unless set.
@@ -309,6 +322,11 @@ impl Payload {
         if self.input_push_token && !matches!(self.event, PushEvent::Start(_)) {
             return Err(misplaced("input_push_token", "a start"));
         }
+        if self.layout.is_some()
+            && (self.values.is_none() || matches!(self.event, PushEvent::Start(_)))
+        {
+            return Err(misplaced("layout", "an update or an end with values"));
+        }
         match &self.event {
             PushEvent::Start(start) => {
                 let PushStart {
@@ -381,11 +399,25 @@ impl Payload {
                         stale_at: self.stale_at.map(millis).transpose()?,
                         timestamp: self.timestamp.map(millis).transpose()?,
                     };
-                    snapshot.validate()?;
-                    aps.insert(
-                        "content-state".into(),
-                        serde_json::to_value(&snapshot).map_err(|_| Error::invalid())?,
-                    );
+                    let mut input = LayoutUpdateInput::new("push", snapshot);
+                    if let Some(layout) = &self.layout {
+                        let (layout, styles) = layout.clone().into_wire();
+                        input.layout = Some(layout);
+                        input.styles = styles;
+                    }
+                    input.validate()?;
+                    // The content state is the snapshot, with the layout and its styles beside the values.
+                    let mut state =
+                        serde_json::to_value(&input.snapshot).map_err(|_| Error::invalid())?;
+                    let wire = serde_json::to_value(&input).map_err(|_| Error::invalid())?;
+                    for member in ["layout", "styles"] {
+                        if let (Some(value), Some(object)) =
+                            (wire.get(member), state.as_object_mut())
+                        {
+                            object.insert(member.into(), value.clone());
+                        }
+                    }
+                    aps.insert("content-state".into(), state);
                 }
                 if let Some(alert) = &self.alert {
                     aps.insert("alert".into(), alert.wire()?);

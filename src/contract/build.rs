@@ -137,7 +137,21 @@ impl LayoutUpdateInput {
         Self {
             id: id.into(),
             snapshot,
+            layout: None,
+            styles: None,
         }
+    }
+
+    /// Replaces the activity's layout with `layout`: the values follow it from this update on.
+    pub fn layout(mut self, layout: LayoutRegions) -> Self {
+        self.layout = Some(layout);
+        self
+    }
+
+    /// The styles of the replacing layout, by token.
+    pub fn styles(mut self, styles: BTreeMap<String, Style>) -> Self {
+        self.styles = Some(styles);
+        self
     }
 }
 

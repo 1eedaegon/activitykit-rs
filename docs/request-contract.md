@@ -35,6 +35,12 @@ Unknown members, `null` and numbers in strings are rejected. Input is never corr
 | staleAt | An optional time. A past value is allowed: the activity may already be stale. Each snapshot has its own; one without it clears the date |
 | timestamp | An optional time: when the snapshot's content was made; the crate sends the time it sends the content unless the app gives one. ActivityKit (iOS 17.2) drops content older than what it shows, while the request still succeeds |
 
+An update takes `id`, `snapshot` and, to replace the activity's layout, `layout` with optionally `styles` (a request
+with `styles` but no `layout` is `INVALID_INPUT`). A replace is checked as a start: the rules of the layout and the
+styles, the values against them, and their weight together; its values may have other keys than the start's. The
+Swift layer then carries the replaced layout into the content state of every later update and of an end with
+content, and checks them against it. A snapshot never carries a layout of its own in a request.
+
 An end takes `id`, `policy` and, optionally, `snapshot`: the final content, checked like an update. Without it the
 activity ends showing its last accepted content. The policy is `{ "kind": "immediate" }`, `{ "kind": "default" }` or
 `{ "kind": "after", "at": ... }`, with any time: the system removes the ended activity at that time or four hours after
@@ -61,7 +67,7 @@ values is `CONFLICT`.
   "push": "token"                             // optional; "token", or { "channel": "<base64 id>" } (iOS 18)
 }
 
-// update_layout
+// update_layout; "layout" and "styles" are optional and replace the layout
 { "id": "<handle>", "snapshot": { "revision": 1, "values": { "title": "Break" }, "timestamp": 1789999700000 } }
 
 // end_layout; "snapshot" is optional
@@ -126,8 +132,8 @@ region; such a node's other members are not read. A value they do not know of a 
 alignment, a transition, a length word, an image source with neither `asset` nor `file`), `null` or a wrong type
 still refuses the layout, since nothing says what to show instead. A binding with members besides `bind` is read as
 the binding. Encoded again, such a layout keeps the unknown node's `type` and nothing else that this version does not
-know, so the size the app measures of attributes a later version wrote, for the 4 KB check of an update, is less than
-what ActivityKit holds. The receipts the app keeps are read the same way (AK-COMPAT-3).
+know, so the weight the app measures of a layout a later version wrote, for the weight check of an update, is less
+than that version's. The receipts the app keeps are read the same way (AK-COMPAT-3).
 
 ## Errors
 
@@ -152,9 +158,9 @@ they do for Korean syllables, they are different strings with different lengths 
 A value is truthy when it is `true`, a number other than 0, or a non-empty string. `if` and
 `unless` use this.
 
-An update replaces the whole map. It must have exactly the keys accepted at start, and each key
-must keep its JSON type (string, number or boolean); otherwise the update is `INVALID_INPUT`.
-The Swift layer checks this, because it holds the started activity.
+An update replaces the whole map. It must have exactly the keys accepted at start, or at the last replace of the
+layout, and each key must keep its JSON type (string, number or boolean); otherwise the update is `INVALID_INPUT`.
+The Swift layer checks this, because it holds the started activity. A replace sets new keys.
 
 ## Layout
 
@@ -300,9 +306,10 @@ A style that no node uses and a value that no node reads are allowed. The number
 `progress` or a `gauge` reads is not range-checked; a progress bar shows it clamped to 0..1.
 
 On update, and for the final content of an end, the Swift layer checks the rules that depend on values again, ranges
-and bound members included, against the layout and styles it stored at start. Rust checks an update or an end alone,
-since it keeps no layout; `LayoutStartInput::validate_update` and `validate_end` apply the Swift layer's check to a
-start and the request after it, and run the `updates` and `ends` fixtures.
+and bound members included, against the layout and styles it stored at start, or the ones the last replace brought. Rust checks an update or an
+end alone, since it keeps no layout; `LayoutStartInput::validate_update` and `validate_end` apply the Swift layer's
+check to a start and the request after it, and run the `updates` and `ends` fixtures. `replaced_by` gives the start
+as the activity is after an update, the replaced layout included, for the requests after it.
 
 ## Toggles
 
@@ -525,9 +532,13 @@ on start and on every update; a missing or unreadable file draws nothing.
 
 ## Payload weight
 
-ActivityKit limits the attributes and the content state of an activity to 4 KiB together. The Swift
-layer checks that the encoded payload is at most 4096 bytes and fails with
-`PAYLOAD_TOO_LARGE` otherwise. Before that check, every layer applies one estimate that does not
+ActivityKit takes about 4 KiB of encoded attributes and about 4 KiB of encoded content state, each on its own
+(measured on simulators, in the bytes of the Swift layer's JSON: a start took a layout of about 4096 bytes beside a
+small content, and a content of 4096 beside small or 2000-byte attributes, on iOS 26.3; an update's content state was
+dropped without an error from 4007 bytes on iOS 18.0 and from about 4100 on iOS 16.2 and 26.3, whether the
+attributes held 300 bytes or 3700). The Swift layer checks a start's attributes and content together against 4096
+bytes, which is stricter, and an update's or an end's content state alone, the layout of a replace included, against
+3900 bytes, below what any of them dropped; it fails with `PAYLOAD_TOO_LARGE` otherwise. Before that check, every layer applies one estimate that does not
 depend on an encoding, so that all layers agree to the byte:
 
 ```text
@@ -540,8 +551,8 @@ weight(object)  = 2 + sum over the members of (UTF-8 byte length of key + 3 + we
 
 At start, `weight(layout) + weight(styles) + weight(snapshot.values)` must be at most 3584. A
 request without `styles` counts `weight({})`, which is 2. On update the Swift layer checks the
-same sum with the stored layout and styles and the new values, and `weight(values)` alone must be
-at most 3584 in every layer. An update sends every value again, the bound ones included, so the
+same sum with the stored layout and styles (or the replaced ones) and the new values, and `weight(values)` alone must
+be at most 3584 in every layer. A replace weighs its own layout, its styles and its values, as a start does. An update sends every value again, the bound ones included, so the
 values that a binding reads take room in every update. A request over the limit fails with `PAYLOAD_TOO_LARGE`. The
 fixtures state this sum for a start and `weight(values)` for an update.
 
@@ -588,7 +599,7 @@ validators in Rust and Swift, which check those as well and give the results the
 
 - A start carries `snapshot` with the revision, as in v1, instead of top-level `values` and
   `staleAt`.
-- The layout is fixed at start: `update_layout` takes no `layout`. Not in the draft: seven style
+- The layout is set at start; from 1.1 an `update_layout` with `layout` (and `styles`) replaces it. Not in the draft: seven style
   members and the two tints can be bound to values, so an update changes them.
 - Not part of 2.0: `layoutRef`, gradients and borders. Added to contract v2 after it, as optional members:
   `accessibility` on a node, the `link` node and `layout.url`; then `transition` and `privacy` on a node,

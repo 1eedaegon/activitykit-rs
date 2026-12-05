@@ -253,7 +253,8 @@ enum BridgeEvent: Encodable {
             try container.encode("content", forKey: .type)
             try container.encode(activityId, forKey: .activityId)
             try container.encode(activityKey, forKey: .activityKey)
-            try container.encode(snapshot, forKey: .snapshot)
+            // Rust reads the content alone: the layout stays in ActivityKit.
+            try container.encode(snapshot.with(document: nil), forKey: .snapshot)
             try container.encodeIfPresent(relevance, forKey: .relevance)
         }
     }

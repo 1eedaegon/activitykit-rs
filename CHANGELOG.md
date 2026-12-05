@@ -5,6 +5,12 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+A running activity can take another layout: `Update::layout`, and `Payload::layout` for a server's update and end.
+The new layout travels in the content state, so a widget extension built before 1.1 keeps drawing the start's
+layout: update it with the crate.
+An update's or an end's content is now checked on its own against 3900 bytes, as ActivityKit counts it, instead of
+together with the attributes (measured: docs/request-contract.md, "Payload weight").
+
 ## 1.0.5 - 2026-12-05
 
 - fix: launch on iOS 16 and 17 when the app is built for iOS 16.1 or later with Xcode 26 (`2d61f97`)

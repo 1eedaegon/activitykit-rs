@@ -70,7 +70,7 @@ while let Ok(event) = events.recv().await {
 }
 ```
 
-The layout is fixed at start. An update sends every value again; the handle adds the revision and a timestamp, and
+The layout is set at start, and `Update::layout` replaces it. An update sends every value again; the handle adds the revision and a timestamp, and
 bound style members follow the values. `kit.activities().await` finds the activities again after a relaunch.
 [Usage](docs/usage.md) has the rest: alerts, stale dates, relevance, every event, images and custom views.
 
@@ -130,7 +130,7 @@ let layout = Layout::new(vstack([
 .keyline(Bound::key("tone"));
 ```
 
-The tree is fixed when the activity starts. What changes is the values: bound text, bound style members, conditions,
+The tree is set when the activity starts, and an update can replace it. What changes otherwise is the values: bound text, bound style members, conditions,
 progress, gauges and timers read them on every update.
 
 ### Start, update, end

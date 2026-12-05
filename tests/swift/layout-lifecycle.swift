@@ -7,6 +7,9 @@ final class FakeLayoutBackend: LayoutActivityBackend {
     var updates = 0
     /// How each activity ended: `end <revision>` published that snapshot, `keep` published nothing.
     var ends: [String] = []
+    /// The content each end published, and each update.
+    var ended: [LayoutSnapshot] = []
+    var sent: [LayoutSnapshot] = []
     var preflights: [String] = []
     var failUpdate = false
     var delayObservation = false
@@ -28,6 +31,7 @@ final class FakeLayoutBackend: LayoutActivityBackend {
     }
     func update(_ activity: LayoutActivity, snapshot: LayoutSnapshot) async throws -> LayoutActivity {
         updates += 1
+        sent.append(snapshot)
         if holdUpdates { await withCheckedContinuation { held = $0 } }
         await Task.yield()
         if failUpdate { throw ActivityFailure("NATIVE_ERROR", "update failed") }
@@ -37,6 +41,7 @@ final class FakeLayoutBackend: LayoutActivityBackend {
     }
     func end(_ activity: LayoutActivity, policy: EndPolicy) async throws -> LayoutActivity {
         ends.append("end \(activity.snapshot.revision)")
+        ended.append(activity.snapshot)
         activities = activities.filter { $0.id != activity.id }
         return LayoutActivity(id: activity.id, attributes: activity.attributes, snapshot: activity.snapshot, state: "ended")
     }
@@ -316,14 +321,7 @@ extension LifecycleTests {
         expect(backend.updates == 3 && controller.measurements == 1, "an update that is too large never reaches the backend, and is checked with the same measure")
 
         let attributes = try LiveActivityLayoutAttributes(request: request, instanceID: started.id)
-        let measure = try LayoutAttributesMeasure(attributes)
-        struct Payload: Encodable { let attributes: LiveActivityLayoutAttributes; let contentState: LayoutSnapshot }
-        for snapshot in [request.snapshot, LayoutSnapshot(revision: 9, values: values("/"), staleAt: 1_800_000_000_000, timestamp: 1_790_000_000_000)] {
-            let whole = try JSONEncoder().encode(Payload(attributes: attributes, contentState: snapshot)).count
-            let measured = try PayloadLimit.size(measure, snapshot: snapshot)
-            expect(measured == whole, "the measured size is the encoded payload's: \(measured), \(whole) bytes")
-        }
-        expect(measure.documentWeight == attributes.document.weight, "and the measured weight the document's")
+        expect(LayoutAttributesMeasure(attributes).documentWeight == attributes.document.weight, "the measured weight is the document's")
 
         _ = try await controller.end(LayoutEndRequest(id: started.id, policy: EndPolicy(kind: "immediate", at: nil),
                                                      snapshot: LayoutSnapshot(revision: 5, values: values("c"))))

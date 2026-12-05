@@ -62,7 +62,7 @@ fn every_fixture_gets_its_verdict_code_and_weight() {
     }
 }
 
-// AK-CONTRACT-4, AK-UPDATE-6, AK-LINK-4
+// AK-CONTRACT-4, AK-UPDATE-6, AK-LINK-4, AK-REPLACE-3
 /// Each pair is a start and the update after it, which the Swift layer checks against the stored layout and styles.
 #[test]
 fn every_update_fixture_is_checked_against_its_start() {
@@ -83,9 +83,13 @@ fn every_update_fixture_is_checked_against_its_start() {
         match case.get("code") {
             None => {
                 assert_eq!(code(verdict), None, "{name}");
-                let stored =
-                    layout_weight(&case["start"]) - weight(&case["start"]["snapshot"]["values"]);
-                let total = stored + weight(&case["update"]["snapshot"]["values"]);
+                // A replace weighs its own layout; an update the start's.
+                let total = if case["update"].get("layout").is_some() {
+                    layout_weight(&case["update"])
+                } else {
+                    layout_weight(&case["start"]) - weight(&case["start"]["snapshot"]["values"])
+                        + weight(&case["update"]["snapshot"]["values"])
+                };
                 assert_eq!(case["weight"], json!(total), "{name}");
             }
             Some(expected) => assert_eq!(code(verdict), expected.as_str(), "{name}"),

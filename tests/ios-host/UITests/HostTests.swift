@@ -210,6 +210,19 @@ final class HostTests: HostCase {
         try capture("old-update")
     }
 
+    // AK-REPLACE-2, AK-REPLACE-4
+    /// After a replace and an update that sends the new keys alone, the Lock Screen shows the replaced layout with the
+    /// later value, and nothing of the start's.
+    func testReplacedLayoutOnTheLockScreen() throws {
+        launch("replace")
+        waitFor("PASS replace")
+        goHome()
+        showLockScreen(until: "After replace")
+        XCTAssertTrue(springboard.staticTexts["Delivered at 14:05"].waitForExistence(timeout: 30), "the later update shows in the replaced layout")
+        XCTAssertFalse(springboard.staticTexts["Before replace"].exists, "the start's layout is gone")
+        try capture("replace")
+    }
+
     // AK-ACCESS-3, AK-LINK-5
     /// What the widget tells assistive technologies is on the Lock Screen, a touch still reaches a button inside a
     /// labelled stack, and a tap on a link, or beside it, opens the app with the URL, also one whose scheme is not

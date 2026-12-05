@@ -350,8 +350,35 @@ impl Validate for LayoutSnapshot {
 impl Validate for LayoutUpdateInput {
     fn validate(&self) -> Result<()> {
         require(text(&self.id, 256))?;
-        self.snapshot.validate()
+        match &self.layout {
+            // A replace is checked as a start: its layout and styles, and the values against them.
+            Some(layout) => {
+                self.snapshot.shape()?;
+                document(layout, self.styles.as_ref(), &self.snapshot.values)
+            }
+            None => {
+                require(self.styles.is_none())?;
+                self.snapshot.validate()
+            }
+        }
     }
+}
+
+/// A layout and its styles with the values they show: the rules of the style table and of the layout, then the
+/// weight of all three. A start and a replace are checked so.
+fn document(
+    layout: &LayoutRegions,
+    styles: Option<&BTreeMap<String, Style>>,
+    values: &BTreeMap<String, Value>,
+) -> Result<()> {
+    if let Some(table) = styles {
+        require((1..=24).contains(&table.len()) && table.keys().all(|token| name(token)))?;
+        table.values().try_for_each(style)?;
+    }
+    Scope { values, styles }.layout(layout)?;
+    // The weight is checked last: a broken rule is always `INVALID_INPUT`.
+    let table = styles.map_or(Ok(2), weigh)?;
+    fits(weigh(layout)? + table + weigh(values)?)
 }
 
 impl Validate for LayoutStartInput {
@@ -363,13 +390,7 @@ impl Validate for LayoutStartInput {
             require(crate::push::ChannelId::new(id.clone()).is_ok())?;
         }
         self.snapshot.shape()?;
-        if let Some(table) = &self.styles {
-            require((1..=24).contains(&table.len()) && table.keys().all(|token| name(token)))?;
-            table.values().try_for_each(style)?;
-        }
-        self.scope(&self.snapshot.values).layout(&self.layout)?;
-        // The weight is checked last: a broken rule is always `INVALID_INPUT`.
-        fits(self.document_weight()? + weigh(&self.snapshot.values)?)
+        document(&self.layout, self.styles.as_ref(), &self.snapshot.values)
     }
 }
 
@@ -381,7 +402,23 @@ impl LayoutStartInput {
     /// a rule of its own fails here as well.
     pub fn validate_update(&self, update: &LayoutUpdateInput) -> Result<()> {
         update.validate()?;
+        if update.layout.is_some() {
+            // A replace stands on its own: its values follow its layout, not this start's.
+            return self.validate();
+        }
         self.validate_content(&update.snapshot)
+    }
+
+    /// This start as the activity is after `update`: the replacing layout and styles when it has them, and its
+    /// content. Later updates and the end are checked against it.
+    pub fn replaced_by(&self, update: &LayoutUpdateInput) -> LayoutStartInput {
+        let mut replaced = self.clone();
+        if let Some(layout) = &update.layout {
+            replaced.layout = layout.clone();
+            replaced.styles = update.styles.clone();
+        }
+        replaced.snapshot = update.snapshot.clone();
+        replaced
     }
 
     /// Checks `end` against this start as [`validate_update`](Self::validate_update) checks an update: its final

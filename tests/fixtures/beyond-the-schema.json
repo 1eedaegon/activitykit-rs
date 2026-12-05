@@ -98,6 +98,8 @@
   "rejects a progress bind that names a string value",
   "rejects a progress bind that names a string value in the expanded bottom region",
   "rejects a progress bind that names no value",
+  "rejects a replace whose layout binds a missing value",
+  "rejects a replace whose values do not fit the new layout",
   "rejects a small region bound to a value the start lacks",
   "rejects a small region nine levels deep",
   "rejects a small region of thirteen nodes",

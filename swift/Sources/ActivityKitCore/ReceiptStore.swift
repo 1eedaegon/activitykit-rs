@@ -24,8 +24,9 @@ private struct DigestContent: Codable {
 }
 
 /// One entry of the receipt file: `{ id, activityKey, schemaVersion, state, revision, fingerprint, content }`.
-/// `content` is the accepted snapshot, values in plain text, or `{ "digest": … }` when redacted. Layouts are never
-/// stored. A member that this version does not know, of a receipt that a later one wrote, is passed over.
+/// `content` is the accepted snapshot, values in plain text, or `{ "digest": … }` when redacted. The start's layout is
+/// never stored; a layout that replaced it is part of the snapshot, so a full receipt holds it too. A member that this
+/// version does not know, of a receipt that a later one wrote, is passed over.
 public struct StoredReceipt: Codable, Sendable {
     public enum Content: Sendable {
         case layout(LayoutSnapshot)

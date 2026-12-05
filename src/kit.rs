@@ -115,7 +115,8 @@ pub struct Authorization {
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum Receipts {
-    /// The accepted values, in plain text, in a file of the app's Application Support (the default).
+    /// The accepted values, in plain text, in a file of the app's Application Support (the default), with the layout
+    /// of a replace ([`Update::layout`](crate::Update::layout)), which travels with them.
     #[default]
     Full,
     /// A SHA-256 digest of the accepted content instead of the values. After a relaunch, [`ActivityKit::activities`]
@@ -334,6 +335,8 @@ mod event_tests;
 mod option_tests;
 #[cfg(test)]
 mod push_tests;
+#[cfg(test)]
+mod replace_tests;
 #[cfg(test)]
 mod setting_tests;
 #[cfg(test)]

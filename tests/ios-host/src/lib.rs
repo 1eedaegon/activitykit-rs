@@ -116,6 +116,7 @@ pub extern "C" fn ak_host_run(report: Report) {
             "stale-check" => stale_check(&reporter),
             "appearance" => appearance(&reporter),
             "old-update" => old_update(&reporter),
+            "replace" => replace(&reporter),
             "tile-none" => tile(&reporter, None),
             "tile-hex" => tile(&reporter, Some("#804000")),
             "tile-alpha" => tile(&reporter, Some("#FF000080")),
@@ -130,6 +131,7 @@ pub extern "C" fn ak_host_run(report: Report) {
             "push-start" => push_start(&reporter),
             "apns" => device::apns(&reporter),
             "apns-start" => device::apns_start(&reporter),
+            "apns-replace" => device::apns_replace(&reporter),
             "standby" => device::standby(&reporter),
             "tour" => device::tour(&reporter),
             "tour-check" => device::tour_check(&reporter),
@@ -1185,6 +1187,49 @@ fn old_update(reporter: &Reporter) -> Outcome {
         .timestamp(SystemTime::now() - Duration::from_secs(3600));
     block_on(activity.update_with(old)).map_err(|error| format!("old update: {error}"))?;
     check(activity.revision() == Some(2), "the old update's revision")?;
+    Ok(())
+}
+
+// AK-REPLACE-2, AK-REPLACE-3, AK-REPLACE-4
+/// A start, a replace of its layout with one of other keys and an unregistered custom view, and an update after it
+/// that sends the new keys alone: the UI test reads the replaced layout with the later value on the Lock Screen. An
+/// update of the start's keys after the replace is refused, and the custom view is reported as left out.
+fn replace(reporter: &Reporter) -> Outcome {
+    let kit = prepared(reporter)?;
+    let before = Layout::new(vstack([text("Before replace"), text(Bound::key("status"))]));
+    let start = Start::new(before, values! { "status" => "Packing" }).key("host:replace");
+    let activity = block_on(kit.start_with(start)).map_err(|error| format!("start: {error}"))?;
+    check(
+        activity.degraded_features().is_empty(),
+        "the start leaves nothing out",
+    )?;
+    let after = Layout::new(vstack([
+        text("After replace"),
+        text(Bound::key("delivered")),
+        custom("ring").prop("level", Bound::key("level")),
+    ]));
+    let replace =
+        Update::new(values! { "delivered" => "Delivered at 14:02", "level" => 0.5 }).layout(after);
+    block_on(activity.update_with(replace)).map_err(|error| format!("replace: {error}"))?;
+    check(
+        activity.degraded_features() == ["layout.custom.ring"],
+        format!(
+            "the replaced layout's custom view is left out: {:?}",
+            activity.degraded_features()
+        ),
+    )?;
+    let old = block_on(activity.update(values! { "status" => "Packing" }));
+    check(
+        matches!(old, Err(Error::InvalidInput(_))),
+        format!("an update of the start's keys after the replace: {old:?}"),
+    )?;
+    block_on(activity.update(values! { "delivered" => "Delivered at 14:05", "level" => 0.9 }))
+        .map_err(|error| format!("later update: {error}"))?;
+    // The refused update took revision 2 (a write that fails keeps its revision: AK-UPDATE-15).
+    check(
+        activity.revision() == Some(3),
+        format!("the later update's revision: {:?}", activity.revision()),
+    )?;
     Ok(())
 }
 

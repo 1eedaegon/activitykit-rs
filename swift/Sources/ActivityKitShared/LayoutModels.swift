@@ -69,23 +69,56 @@ public enum LayoutValue: Codable, Hashable, Sendable, LayoutWire {
 }
 
 /// The content state of a layout activity. `timestamp` is when the content was made, in epoch milliseconds; ActivityKit
-/// (iOS 17.2) drops content older than what it shows.
+/// (iOS 17.2) drops content older than what it shows. `document` is a layout that replaced the start's: ActivityKit
+/// never changes the attributes, so every content after a replace carries it, as `layout` and `styles` beside the
+/// values; without it the widget draws the start's layout.
 public struct LayoutSnapshot: Codable, Hashable, Sendable {
     public let revision: Int64
     public let values: [String: LayoutValue]
     public let staleAt: Int64?
     public let timestamp: Int64?
-    public init(revision: Int64, values: [String: LayoutValue], staleAt: Int64? = nil, timestamp: Int64? = nil) {
+    public let document: LayoutDocument?
+    public init(revision: Int64, values: [String: LayoutValue], staleAt: Int64? = nil, timestamp: Int64? = nil,
+                document: LayoutDocument? = nil) {
         self.revision = revision; self.values = values; self.staleAt = staleAt; self.timestamp = timestamp
+        self.document = document
     }
     /// The content without its timestamp: when content was made is not part of it, so a repeat of the same content
     /// made later is the same.
-    public var content: LayoutSnapshot { LayoutSnapshot(revision: revision, values: values, staleAt: staleAt) }
+    public var content: LayoutSnapshot { LayoutSnapshot(revision: revision, values: values, staleAt: staleAt, document: document) }
+    /// The same content with `document` as its layout.
+    public func with(document: LayoutDocument?) -> LayoutSnapshot {
+        LayoutSnapshot(revision: revision, values: values, staleAt: staleAt, timestamp: timestamp, document: document)
+    }
     public init(from decoder: Decoder) throws {
         var object = try LayoutReader(decoder)
         revision = try object.need("revision"); values = try object.need("values"); staleAt = try object.take("staleAt")
         timestamp = try object.take("timestamp")
+        let layout: LayoutRegions? = try object.take("layout")
+        let styles: [String: LayoutStyle]? = try object.take("styles")
+        // The snapshot of a request carries no layout: a replace gives it beside the snapshot. A widget reads styles
+        // without a layout as no layout.
+        if object.isStrict, layout != nil || styles != nil { throw LayoutReader.mismatch }
+        document = layout.map { LayoutDocument(layout: $0, styles: styles) }
         try object.finish()
+    }
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: LayoutMemberKey.self)
+        try container.encode(revision, forKey: LayoutMemberKey("revision"))
+        try container.encode(values, forKey: LayoutMemberKey("values"))
+        try container.encodeIfPresent(staleAt, forKey: LayoutMemberKey("staleAt"))
+        try container.encodeIfPresent(timestamp, forKey: LayoutMemberKey("timestamp"))
+        try container.encodeIfPresent(document?.layout, forKey: LayoutMemberKey("layout"))
+        try container.encodeIfPresent(document?.styles, forKey: LayoutMemberKey("styles"))
+    }
+    /// Equal content has the same layout too, or a replace would pass for a repeat. The hash leaves the layout out,
+    /// which equal states still agree on.
+    public static func == (one: LayoutSnapshot, other: LayoutSnapshot) -> Bool {
+        one.revision == other.revision && one.values == other.values && one.staleAt == other.staleAt
+            && one.timestamp == other.timestamp && LayoutDocument.same(one.document, other.document)
+    }
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(revision); hasher.combine(values); hasher.combine(staleAt); hasher.combine(timestamp)
     }
 }
 
@@ -589,4 +622,18 @@ public struct LayoutDocument: Codable, Sendable {
     }
     /// Payload weight of the layout plus the style table (an absent table weighs as `{}`).
     public var weight: Int { layout.wireWeight + (styles?.wireWeight ?? 2) }
+    /// Whether two documents are the same layout: their encodings with sorted keys are equal.
+    static func same(_ one: LayoutDocument?, _ other: LayoutDocument?) -> Bool {
+        switch (one, other) {
+        case (nil, nil): return true
+        case let (one?, other?):
+            // Most comparisons are of the same content; a different weight settles the rest without encoding.
+            guard one.weight == other.weight else { return false }
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            guard let first = try? encoder.encode(one), let second = try? encoder.encode(other) else { return false }
+            return first == second
+        default: return false
+        }
+    }
 }
