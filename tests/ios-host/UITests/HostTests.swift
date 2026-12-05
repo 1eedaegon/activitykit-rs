@@ -312,9 +312,9 @@ final class HostTests: HostCase {
         preview.terminate()
     }
 
-    // AK-RENDER-16, AK-WIDGET-1
+    // AK-RENDER-16, AK-WIDGET-1, AK-STANDBY-2
     /// A layout with every node type draws on the Lock Screen, and its button reaches Rust. Below iOS 17.2 the
-    /// button is its label.
+    /// button is its label. On iOS 17 it is the test that the widget draws at all (AK-STANDBY-2).
     func testEveryNodeTypeDraws() throws {
         awaitIntents()
         launch("every-node")

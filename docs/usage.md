@@ -245,7 +245,9 @@ let layout = Layout::new(vstack([
 
 In StandBy (iOS 17), an iPhone that charges on its side shows the Lock Screen presentation scaled up to fill the
 screen. `when_fullscreen()` draws a node only then, `unless_fullscreen()` only otherwise; the system says which when
-it draws the activity (`isActivityFullscreen`), so this too needs no update. Beside the other conditions a node is
+it draws the activity (`isActivityFullscreen`), so this too needs no update. The widget reads that from iOS 18: on
+iOS 17 a node is drawn as outside StandBy, since the WidgetKit of iOS 17 has no getter for it and a widget that read
+it there crashed and drew nothing (activitykit 0.9.0 to 1.0.3). Beside the other conditions a node is
 drawn while all hold. The island's parts and the small family are never full screen. A widget extension of
 activitykit up to 0.8.1 does not know the condition and draws such a node always, so a pair of nodes for StandBy and
 for the Lock Screen shows both there: update the widget with the crate.

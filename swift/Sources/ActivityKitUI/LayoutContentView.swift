@@ -11,8 +11,6 @@ import ActivityKitShared
 /// environment, to see a layout as a watch or a car gets it.
 @available(iOS 16.1, *)
 public struct LayoutContentView: View {
-    /// Whether the Lock Screen presentation fills the screen, in StandBy; the system says so in the environment.
-    @Environment(\.isActivityFullscreen) private var isFullscreen
     private let document: LayoutDocument
     private let values: [String: LayoutValue]
     private let isStale: Bool
@@ -31,11 +29,11 @@ public struct LayoutContentView: View {
         if #available(iOS 18.0, *) {
             LayoutFamilyContent(content: self)
         } else {
-            region(.lockScreen)
+            region(.lockScreen, isFullscreen: false)
         }
     }
 
-    fileprivate func region(_ region: LayoutRegion) -> LayoutView {
+    fileprivate func region(_ region: LayoutRegion, isFullscreen: Bool) -> LayoutView {
         LayoutView(document: document, values: values, region: region, isStale: isStale, isFullscreen: isFullscreen,
                    button: button, toggle: toggle, custom: custom)
     }
@@ -46,23 +44,27 @@ public struct LayoutContentView: View {
         return HStack(spacing: 0) {
             ForEach(regions.indices, id: \.self) { index in
                 if index > 0 { Spacer(minLength: 0) }
-                region(regions[index])
+                region(regions[index], isFullscreen: false)
             }
         }
     }
 }
 
-/// Reads the family the system asks for, which the environment has from iOS 18.
+/// Reads the family the system asks for, and whether the Lock Screen presentation fills the screen, in StandBy. Both
+/// are read from iOS 18 only: WidgetKit declares `isActivityFullscreen` from iOS 17 and back-deploys it before 17.0,
+/// but the WidgetKit of iOS 17.0 and 17.2 has no getter for it, and the widget extension that reads it crashes there
+/// (calls address 0), so that no activity is drawn. Below iOS 18 a node is drawn as outside StandBy.
 @available(iOS 18.0, *)
 private struct LayoutFamilyContent: View {
     @Environment(\.activityFamily) private var family
+    @Environment(\.isActivityFullscreen) private var isFullscreen
     let content: LayoutContentView
 
     var body: some View {
         switch family {
         case .small: content.small
-        case .medium: content.region(.lockScreen)
-        @unknown default: content.region(.lockScreen)
+        case .medium: content.region(.lockScreen, isFullscreen: isFullscreen)
+        @unknown default: content.region(.lockScreen, isFullscreen: isFullscreen)
         }
     }
 }
