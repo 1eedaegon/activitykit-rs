@@ -5,6 +5,12 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+## 1.0.4 - 2026-12-05
+
+- fix: draw activities on iOS 17, where reading StandBy's flag crashed the widget (`4f27039`)
+- docs: say why the StandBy flag is read from iOS 18 only (`a7df0b3`)
+- fix: take pin-project-lite 0.2.19, since 0.2.18 was yanked (`1b4bf9a`)
+
 The widget extension crashed on iOS 17.0 and 17.2, and likely on every iOS 17, and drew no activity there, from 0.9.0
 to 1.0.3: it read StandBy's `isActivityFullscreen`, whose getter iOS 17's WidgetKit lacks. It now reads it from
 iOS 18; on iOS 17 a node is drawn as outside StandBy. Update the widget extension with the crate.
