@@ -73,11 +73,11 @@ check_ios() {
   build=$(xcrun vtool -show-build "$object" | tr -s ' ' | tr '\n' ' ')
   archs=$(lipo -archs "$object")
   symbols=$(nm "$library" 2>/dev/null | grep -cE ' T _ak_(start|update|end|list|authorization|image_folder|configure|set_event_handler)$' || true)
-  # AK-BUILD-8: ActivityKit's symbols are weak references, whatever the deployment target.
+  # AK-BUILD-8: ActivityKit's Swift symbols are weak references, whatever the deployment target.
   strong=$(nm -m "$library" 2>/dev/null | grep -E '\(undefined\) external _\$s.*11ActivityKit' | sed 's/.*external //' | sort -u || true)
   rm -rf "$objects"
   if [ -z "$strong" ]; then
-    pass "AK-BUILD-8 $target: every ActivityKit symbol is a weak reference (iOS $expected)"
+    pass "AK-BUILD-8 $target: every Swift symbol of ActivityKit is a weak reference (iOS $expected)"
   else
     fail "AK-BUILD-8 $target: strong references to ActivityKit (iOS $expected): $(printf '%s\n' "$strong" | xcrun swift-demangle --simplified | tr '\n' ';')"
   fi
