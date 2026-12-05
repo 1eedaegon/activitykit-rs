@@ -65,7 +65,8 @@ check_ios() {
   if ! installed "$target"; then skip "$id $target: the Rust target is not installed"; return; fi
   dir=$work/$target
   IPHONEOS_DEPLOYMENT_TARGET=$requested cargo build --manifest-path "$root/Cargo.toml" --target "$target" --target-dir "$dir" --quiet
-  library=$(find "$dir" -name libActivityKitBridge.a -path '*/out/swift/*' | head -1)
+  # The build just made: a cached target folder can hold the output of an earlier build script run beside it.
+  library=$(find "$dir" -name libActivityKitBridge.a -path '*/out/swift/*' -exec ls -t {} + 2>/dev/null | head -1)
   if [ -z "$library" ]; then fail "$id $target: no libActivityKitBridge.a"; return; fi
   objects=$(mktemp -d)
   (cd "$objects" && ar x "$library")
