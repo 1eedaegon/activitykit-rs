@@ -51,9 +51,10 @@ public struct LayoutContentView: View {
 }
 
 /// Reads the family the system asks for, and whether the Lock Screen presentation fills the screen, in StandBy. Both
-/// are read from iOS 18 only: WidgetKit declares `isActivityFullscreen` from iOS 17 and back-deploys it before 17.0,
-/// but the WidgetKit of iOS 17.0 and 17.2 has no getter for it, and the widget extension that reads it crashes there
-/// (calls address 0), so that no activity is drawn. Below iOS 18 a node is drawn as outside StandBy.
+/// are read from iOS 18 only. WidgetKit declares `isActivityFullscreen` from iOS 16.1, back-deployed before 17.0, so
+/// from 17.0 the widget calls WidgetKit's own getter, which the WidgetKit of iOS 17.0 and 17.2 does not have: the widget
+/// extension that reads it crashes there (it calls address 0) and no activity is drawn. Below iOS 18 a node is drawn as
+/// outside StandBy.
 @available(iOS 18.0, *)
 private struct LayoutFamilyContent: View {
     @Environment(\.activityFamily) private var family
