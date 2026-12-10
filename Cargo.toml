@@ -28,8 +28,9 @@ targets = ["aarch64-apple-ios"]
 [dependencies]
 async-channel = "2"
 serde = { version = "1", features = ["derive"] }
-# Correctly rounded number parsing, so that a value read from JSON text keeps its value.
-serde_json = { version = "1", features = ["float_roundtrip"] }
+# Correctly rounded number parsing, so that a value read from JSON text keeps its value. 1.0.157 is the first without
+# RUSTSEC-2026-0649 and -0650: the events the crate parses carry values a server pushed.
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 thiserror = "2"
 # The fingerprint of a start payload.
 sha2 = "0.11"
