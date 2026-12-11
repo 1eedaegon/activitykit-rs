@@ -5,6 +5,12 @@ A release takes the subjects of its commits from `tools/release.sh`, above what 
 
 ## Unreleased
 
+## 1.1.1 - 2026-12-11
+
+- test: a replace at the revision a start shows is other content (`b3da453`)
+- build: raise serde_json past RUSTSEC-2026-0649 and -0650 and serde past its yanked 1.0.229 (`c1f4548`)
+- fix: require serde_json 1.0.157, the first without RUSTSEC-2026-0649 and -0650 (`b58cfd3`)
+
 ## 1.1.0 - 2026-12-05
 
 - feat: replace the layout of a running activity (`ea3e24d`)
